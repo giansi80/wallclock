@@ -1,0 +1,22 @@
+[Unit]
+Description=WallClock Audio Manager
+Wants=wallclock-pwm-init.service
+After=wallclock-pwm-init.service
+After=bluetooth.service bluealsa.service
+Wants=bluealsa.service
+
+[Service]
+Type=simple
+User={{USER}}
+Group={{GROUP}}
+SupplementaryGroups=gpio audio
+WorkingDirectory={{INSTALL_DIR}}
+RuntimeDirectory=wallclock-audio
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 {{INSTALL_DIR}}/audio/manager.py
+Restart=on-failure
+RestartSec=3
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

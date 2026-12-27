@@ -1,0 +1,382 @@
+.diagnostics-page {
+  min-height: 100vh;
+  height: auto;
+  padding-bottom: 28px;
+}
+
+.diagnostics-brand {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 5px;
+}
+
+.diagnostics-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.diagnostics-updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.diagnostics-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.diag-card {
+  min-width: 0;
+  padding: 13px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.diag-card-title {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.diag-main-value {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  margin-bottom: 7px;
+}
+
+.diag-detail {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.storage-bar {
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+
+.storage-bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width .3s ease;
+}
+
+.storage-mounts {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.storage-mount-row {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.storage-mount-name {
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  margin-bottom: 3px;
+}
+
+.storage-mount-detail {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.diag-section {
+  margin: 20px 0;
+}
+
+.diag-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.diag-section-heading h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1.2px;
+}
+
+.diag-summary {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* Sezione sistema e risorse */
+
+.diag-system-section .diagnostics-overview {
+  margin: 0;
+}
+
+/* Repository APT */
+
+.diag-apt-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.diag-apt-row {
+  min-width: 0;
+  padding: 11px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.diag-apt-name {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.diag-apt-uri {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.diag-apt-meta {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.diag-apt-source {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.diag-service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.diag-service {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.diag-service-name {
+  color: var(--text);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.diag-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.diag-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.diag-status.bad {
+  color: var(--red);
+}
+
+.diag-status.neutral {
+  color: var(--amber);
+}
+
+.diag-status.info {
+  color: var(--blue);
+}
+
+.diag-empty {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .diagnostics-page {
+    padding: 12px;
+  }
+
+  .diagnostics-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .diag-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+   .diag-service-grid,
+   .diag-apt-list {
+      grid-template-columns: 1fr;
+   }
+  .diagnostics-brand {
+    display: block;
+    margin: 3px 0 0;
+  }
+}
+
+/* Layout indipendente dalla griglia della dashboard */
+.diagnostics-page {
+  display: block;
+  min-height: calc(100vh - 31px);
+}
+
+/* Statistiche hardware */
+.hardware-card {
+  grid-column: span 2;
+}
+
+.hardware-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.hardware-stat {
+  min-width: 0;
+  padding: 9px;
+  background: var(--panel2);
+  border-radius: 7px;
+}
+
+.hardware-stat-label {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  margin-bottom: 5px;
+}
+
+.hardware-stat strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.hardware-temperature strong {
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.hardware-stat .diag-detail {
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+.hardware-throttling {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.hardware-throttling .diag-detail {
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.hardware-throttling .good {
+  color: var(--green);
+}
+
+.hardware-throttling .bad {
+  color: var(--red);
+}
+
+.hardware-throttling .neutral {
+  color: var(--amber);
+}
+
+/* Rete nella scheda Sistema operativo */
+#network-interface {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Scorrimento verticale indipendente dalla dashboard */
+html, body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.diagnostics-page {
+  height: auto;
+  min-height: calc(100vh - 31px);
+  overflow: visible;
+}

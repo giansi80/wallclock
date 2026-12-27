@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>WALLCLOCK · Meteo locale</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="weather.css">
+</head>
+<body>
+  <main class="dashboard weather-page">
+    <header>
+      <div class="brand">WALLCLOCK</div>
+    </header>
+
+    <section class="weather-section">
+      <div class="weather-heading">
+        <div>
+          <h1>METEO LOCALE</h1>
+          <p id="weather-location-subtitle">Open-Meteo · Previsioni locali</p>
+        </div>
+        <span id="weather-source-time">Aggiornamento...</span>
+      </div>
+
+      <div id="weather-warning" class="weather-warning" hidden></div>
+
+      <!-- Guida quando il meteo è disabilitato o non configurato -->
+      <section id="weather-setup" class="weather-setup" hidden>
+        <div class="setup-header">
+          <h2 id="weather-setup-title">Meteo locale non configurato</h2>
+          <p id="weather-setup-subtitle">
+            Questa sezione è facoltativa e utilizza il servizio gratuito <strong>Open-Meteo</strong>
+            senza alcuna API key né registrazione.
+          </p>
+        </div>
+
+        <ol class="setup-steps">
+          <li>
+            <strong>Apri le Impostazioni avanzate</strong>
+            <span>Vai alla sezione <em>Meteo locale e località</em>.</span>
+          </li>
+          <li>
+            <strong>Cerca e seleziona la tua città</strong>
+            <span>Digita il nome della località (esempio: <code>Milano</code> o <code>Roma</code>), premi <em>Cerca</em> e seleziona il risultato corrispondente.</span>
+          </li>
+          <li>
+            <strong>Abilita e salva</strong>
+            <span>Spunta <em>Abilita Meteo locale</em> e premi <em>Salva Meteo</em>. La stessa località abilita anche il <strong>Tema automatico Alba–Tramonto</strong>.</span>
+          </li>
+        </ol>
+
+        <div class="setup-actions">
+          <a href="settings.html#weather-section" class="setup-btn">Apri Impostazioni avanzate</a>
+          <span class="setup-note">
+            Finché è disabilitato, WallClock non effettua alcuna richiesta esterna verso Open-Meteo.
+          </span>
+        </div>
+      </section>
+
+      <!-- Contenuto meteo attivo -->
+      <div id="weather-content" hidden>
+        <article class="weather-hero">
+          <div class="weather-hero-main">
+            <div id="weather-hero-icon" class="weather-hero-icon" aria-hidden="true"></div>
+            <div>
+              <div id="weather-temp" class="weather-temp">--.- °C</div>
+              <div id="weather-desc" class="weather-desc">--</div>
+              <div id="weather-minmax" class="weather-minmax">Min --° · Max --° · Percepita --°</div>
+            </div>
+          </div>
+          <div class="weather-sun-box">
+            <div class="weather-sun-row">
+              <span class="weather-sun-label">ALBA</span>
+              <strong id="weather-sunrise">--:--</strong>
+            </div>
+            <div class="weather-sun-row">
+              <span class="weather-sun-label">TRAMONTO</span>
+              <strong id="weather-sunset">--:--</strong>
+            </div>
+          </div>
+        </article>
+
+        <div class="weather-metrics">
+          <div class="weather-metric">
+            <span class="weather-metric-label">UMIDITÀ</span>
+            <strong id="weather-humidity">--%</strong>
+          </div>
+          <div class="weather-metric">
+            <span class="weather-metric-label">VENTO</span>
+            <strong id="weather-wind">-- km/h</strong>
+          </div>
+          <div class="weather-metric">
+            <span class="weather-metric-label">PRESSIONE</span>
+            <strong id="weather-pressure">-- hPa</strong>
+          </div>
+          <div class="weather-metric">
+            <span class="weather-metric-label">PRECIPITAZIONI</span>
+            <strong id="weather-precip">-- mm</strong>
+          </div>
+        </div>
+
+        <section class="weather-block">
+          <h2>PROSSIME 12 ORE</h2>
+          <div id="weather-hourly" class="weather-hourly-strip"></div>
+        </section>
+
+        <section class="weather-block">
+          <h2>PROSSIMI 5 GIORNI</h2>
+          <div id="weather-daily" class="weather-daily-grid"></div>
+        </section>
+      </div>
+    </section>
+
+    <footer>
+      Dati aggiornati automaticamente · WallClock
+    </footer>
+  </main>
+
+  <script src="weather.js"></script>
+</body>
+</html>

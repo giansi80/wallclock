@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="it">
+   <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>WallClock</title>
+      <link rel="stylesheet" href="style.css">
+   </head>
+   <body>
+      <main class="dashboard">
+
+         <header>
+            <div class="brand">WALLCLOCK</div>
+            <div class="header-actions">
+               <div class="network-state">
+                  <span class="dot" id="network-dot"></span>
+                  <span id="network-label">RETE</span>
+               </div>
+               <a class="settings-button diagnostics-link" href="diagnostics.html" aria-label="Diagnostica e Monitoraggio" title="Diagnostica e Monitoraggio">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="14" rx="2"/>
+    <path d="M7 11h3l2-3 3 6 2-3h1M9 22h6m-3-4v4"/>
+  </svg>
+</a>
+               <button class="settings-button" id="settings-toggle" aria-label="Impostazioni">⚙</button>
+            </div>
+         </header>
+
+         <aside class="settings-panel" id="settings-panel">
+            <div class="settings-title">IMPOSTAZIONI</div>
+            <div class="settings-label">
+               <span>Luminosità display</span>
+               <strong id="brightness-value">--%</strong>
+            </div>
+            <input id="brightness-slider" type="range" min="89" max="255" value="255">
+
+            <div class="settings-label" style="margin-top:20px">
+               <span>Dimensione orologio</span>
+            </div>
+            <select id="clock-size" class="settings-select">
+               <option value="small">Piccolo</option>
+               <option value="medium">Medio</option>
+               <option value="large">Grande</option>
+            </select>
+
+            <div class="settings-label" style="margin-top:20px">
+               <span>Tema dashboard</span>
+            </div>
+            <select id="theme-mode" class="settings-select">
+               <option value="dark">Scuro</option>
+               <option value="light">Chiaro</option>
+               <option value="auto">Automatico (Alba–Tramonto)</option>
+            </select>
+
+            <div class="settings-label" style="margin-top:20px">
+               <span>Programmazione display e segnale orario</span>
+            </div>
+
+            <label class="display-option">
+               <input type="radio" name="display-mode" value="always" id="display-always">
+               Sempre acceso 24h
+            </label>
+
+            <label class="display-option">
+               <input type="radio" name="display-mode" value="schedule" id="display-schedule">
+               Programmazione oraria
+            </label>
+
+            <div id="display-times">
+               <div class="display-time-field">
+                  <div class="settings-label"><span>Dalle</span></div>
+                  <input type="time" id="display-on-time" class="settings-select" value="07:00">
+               </div>
+               <div class="display-time-field">
+                  <div class="settings-label"><span>Alle</span></div>
+                  <input type="time" id="display-off-time" class="settings-select" value="22:00">
+               </div>
+            </div>
+
+            <button class="settings-button" id="display-save" style="width:100%;font-size:13px;margin-top:15px">
+               Salva programmazione
+            </button>
+            <div id="display-status" style="font-size:12px;margin-top:8px;text-align:center"></div>
+
+            <a class="settings-button settings-nav-btn" href="weather.html"
+               style="width:100%;font-size:13px;margin-top:12px">
+               Meteo locale
+            </a>
+
+            <a class="settings-button settings-nav-btn" href="alarms.html"
+               style="width:100%;font-size:13px;margin-top:8px">
+               Sveglie e Timer
+            </a>
+
+            <button class="settings-button" id="advanced-settings-open" type="button"
+               style="width:100%;font-size:13px;margin-top:8px">
+               Impostazioni avanzate
+            </button>
+
+         </aside>
+
+         <section class="clock-area">
+            <div class="time" id="clock">--:--:--</div>
+            <div class="date" id="date">Caricamento...</div>
+            <div id="dashboard-env-row" class="dashboard-env-row" hidden>
+               <a id="dashboard-weather" class="dashboard-weather" href="weather.html" hidden>
+                  <span id="dashboard-weather-icon" class="dashboard-weather-icon" aria-hidden="true"></span>
+                  <strong id="dashboard-weather-temp">--.- °C</strong>
+                  <span id="dashboard-weather-meta">--</span>
+               </a>
+               <a id="dashboard-sun" class="dashboard-sun" href="weather.html" hidden aria-label="Alba e Tramonto" title="Alba e Tramonto">
+                  <span class="dashboard-sun-item">
+                     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2v4M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>
+                     </svg>
+                     <strong id="dashboard-sunrise">--:--</strong>
+                  </span>
+                  <span class="dashboard-sun-sep">·</span>
+                  <span class="dashboard-sun-item">
+                     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 10V2M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"/>
+                     </svg>
+                     <strong id="dashboard-sunset">--:--</strong>
+                  </span>
+               </a>
+               <a id="dashboard-alarm" class="dashboard-alarm" href="alarms.html" hidden aria-label="Sveglie e Timer" title="Sveglie e Timer">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                     <circle cx="12" cy="13" r="8"/>
+                     <path d="M12 9v4l2.5 1.5M5 3 2 6M22 6l-3-3"/>
+                  </svg>
+                  <strong id="dashboard-alarm-text">--:--</strong>
+               </a>
+            </div>
+         </section>
+
+         <section class="metrics">
+            <div class="tile">
+               <div class="tile-label">CPU · TEMPERATURA</div>
+               <div class="tile-value" id="temperature">--.- °C</div>
+            </div>
+            <div class="tile">
+               <div class="tile-label">CARICO CPU · 1 MIN</div>
+               <div class="tile-value" id="cpu-load">--</div>
+            </div>
+            <div class="tile">
+               <div class="tile-label">RAM UTILIZZATA</div>
+               <div class="tile-value" id="memory">--%</div>
+            </div>
+         </section>
+
+      <footer class="dashboard-footer">WallClock · Raspberry Pi 5</footer>
+      </main>
+
+      <div id="advanced-settings-modal" class="adv-settings-modal"
+           role="dialog" aria-modal="true" aria-labelledby="advanced-settings-title" hidden>
+         <div class="adv-settings-card">
+            <div class="adv-settings-header">
+               <h2 id="advanced-settings-title">IMPOSTAZIONI AVANZATE</h2>
+               <button id="advanced-settings-close" type="button" aria-label="Chiudi impostazioni avanzate">×</button>
+            </div>
+            <iframe id="advanced-settings-frame" title="Impostazioni avanzate"></iframe>
+         </div>
+      </div>
+
+      <script src="script.js"></script>
+   </body>
+</html>

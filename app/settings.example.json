@@ -1,0 +1,47 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8080
+  },
+  "collector": {
+    "interface": "auto",
+    "interval_seconds": 5,
+    "kuma_interval_seconds": 30,
+    "storage_mounts": "auto"
+  },
+  "uptime_kuma": {
+    "enabled": false,
+    "status_page_url": ""
+  },
+  "weather": {
+    "enabled": false,
+    "name": "",
+    "country": "",
+    "admin1": "",
+    "latitude": null,
+    "longitude": null,
+    "interval_minutes": 15
+  },
+  "theme": {
+    "mode": "dark"
+  },
+  "screensaver": {
+    "enabled": false,
+    "timeout_minutes": 5,
+    "show_seconds": false,
+    "show_date": true,
+    "show_weather": true
+  },
+  "alarms": [],
+  "brightness": {
+    "host": "127.0.0.1",
+    "port": 8081,
+    "backlight_path": "auto",
+    "minimum": 64
+  },
+  "display": {
+    "mode": "schedule",
+    "on_time": "07:00",
+    "off_time": "22:00"
+  }
+}

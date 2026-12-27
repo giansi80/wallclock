@@ -1,0 +1,22 @@
+# Configurazioni locali specifiche dell'installazione (create da *.example.json)
+app/settings.json
+audio/config.json
+
+# Dati multimediali locali dell'utente e archivio backup sessioni
+audio/media/
+archive-old/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# File temporanei e di editor
+*.tmp
+.config-*.tmp
+.DS_Store
+Thumbs.db
+*~
+
+# Contesto locale agente AI
+GEMINI.md

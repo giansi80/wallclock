@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>WallClock · MIDI</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="midi.css">
+  <script src="midi.js" defer></script>
+</head>
+<body>
+  <div class="midi-page">
+
+    <header>
+      <div class="brand">WALLCLOCK</div>
+    </header>
+
+    <main class="midi-main">
+      <section class="midi-heading">
+        <div>
+          <h1>RACCOLTA MIDI</h1>
+          <p>Gestione e riproduzione dei brani musicali</p>
+        </div>
+
+        <div class="midi-playback">
+          <span id="midi-playback-status">Nessuna riproduzione</span>
+          <button id="midi-stop" type="button" disabled>STOP</button>
+        </div>
+      </section>
+
+      <div id="midi-speaker-warning" class="midi-speaker-warning"
+           role="alert" hidden>
+        <strong>Speaker Bluetooth non disponibile</strong>
+        <span>Accendi lo speaker e attendi la connessione Bluetooth prima di riprodurre un file MIDI.</span>
+      </div>
+
+      <section class="midi-toolbar">
+        <nav id="midi-breadcrumb" aria-label="Percorso cartella">
+          <button type="button" data-folder="">Raccolta MIDI</button>
+        </nav>
+
+        <div class="midi-actions">
+          <button id="midi-new-folder" type="button">+ Cartella</button>
+          <button id="midi-upload" type="button">+ Carica MIDI</button>
+          <input id="midi-file-input" type="file"
+                 accept=".mid,.midi,audio/midi,audio/x-midi"
+                 multiple hidden>
+        </div>
+      </section>
+
+      <section class="midi-content">
+        <div class="midi-list-header">
+          <span>Nome</span>
+          <span>Tipo</span>
+          <span>Azioni</span>
+        </div>
+
+        <div id="midi-list" aria-live="polite">
+          <p class="midi-loading">Caricamento raccolta MIDI...</p>
+        </div>
+      </section>
+
+      <p id="midi-message" class="midi-message"
+         role="status" aria-live="polite"></p>
+    </main>
+
+    <footer>
+      <span>WallClock · Raspberry Pi 5</span>
+      <span>Dati aggiornati automaticamente · WallClock</span>
+    </footer>
+
+  </div>
+</body>
+</html>

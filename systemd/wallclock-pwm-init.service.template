@@ -1,0 +1,9 @@
+[Unit]
+Description=WallClock PWM GPIO18 Initialization
+After=sysinit.target
+Before=wallclock-audio-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for i in $(seq 1 10); do if [ -d /sys/class/pwm/pwmchip0/pwm0 ]; then exit 0; fi; if [ -w /sys/class/pwm/pwmchip0/export ]; then echo 0 > /sys/class/pwm/pwmchip0/export && exit 0; fi; sleep 1; done; echo "Controller PWM o canale PWM0 non disponibile" >&2; exit 1'
+RemainAfterExit=yes

@@ -1,0 +1,10 @@
+[Unit]
+Description=WallClock - Verifica programmazione display ogni 30 secondi
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=30s
+Unit=wallclock-display-check.service
+
+[Install]
+WantedBy=timers.target

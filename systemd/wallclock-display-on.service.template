@@ -1,0 +1,6 @@
+[Unit]
+Description=WallClock - Accensione display
+
+[Service]
+Type=oneshot
+ExecStart={{INSTALL_DIR}}/scripts/backlight.sh on

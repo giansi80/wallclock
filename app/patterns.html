@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>WallClock · Patterns</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="patterns.css">
+  <script src="patterns.js" defer></script>
+</head>
+<body>
+  <div class="patterns-page">
+
+    <header>
+      <div class="brand">WALLCLOCK</div>
+    </header>
+
+    <main class="patterns-main">
+      <section class="patterns-heading">
+        <div>
+          <h1>PATTERNS SONORI</h1>
+          <p>Sequenze (.txt) con loop, BPM, accordi, SWEEP e TRILL</p>
+        </div>
+
+        <div class="patterns-playback">
+          <span id="patterns-playback-status">Nessuna riproduzione</span>
+          <button id="patterns-stop" type="button" disabled>STOP</button>
+        </div>
+      </section>
+
+      <div id="patterns-speaker-warning" class="patterns-speaker-warning"
+           role="alert" hidden>
+        <strong>Speaker Bluetooth non disponibile</strong>
+        <span>Il pulsante BT è disabilitato finché lo speaker non è connesso. Il buzzer GPIO18 resta sempre utilizzabile.</span>
+      </div>
+
+      <section class="patterns-toolbar">
+        <label class="patterns-loop-toggle" for="patterns-loop">
+          <input id="patterns-loop" type="checkbox">
+          <span>Loop continuo</span>
+        </label>
+
+        <div class="patterns-actions">
+          <button id="patterns-new" type="button">+ Nuovo</button>
+          <button id="patterns-refresh" type="button">Aggiorna</button>
+          <button id="patterns-upload" type="button">+ Carica (.txt)</button>
+          <input id="patterns-file-input" type="file"
+                 accept=".txt,text/plain"
+                 multiple hidden>
+        </div>
+      </section>
+
+      <section class="patterns-content">
+        <div class="patterns-list-header">
+          <span>Pattern</span>
+          <span>Dettagli</span>
+          <span>Azioni</span>
+        </div>
+
+        <div id="patterns-list" aria-live="polite">
+          <p class="patterns-loading">Caricamento patterns...</p>
+        </div>
+      </section>
+
+      <p id="patterns-message" class="patterns-message"
+         role="status" aria-live="polite"></p>
+    </main>
+
+    <footer>
+      <span>WallClock · Raspberry Pi 5</span>
+      <span>Dati aggiornati automaticamente · WallClock</span>
+    </footer>
+
+  </div>
+
+  <!-- Editor testuale modale essenziale, ottimizzato anche per display touch 5" -->
+  <div id="pattern-editor-modal" class="pattern-modal" role="dialog"
+       aria-modal="true" aria-labelledby="pattern-editor-title" hidden>
+    <div class="pattern-modal-card">
+      <div class="pattern-modal-header">
+        <h2 id="pattern-editor-title">Nuovo pattern</h2>
+        <button id="pattern-editor-close" type="button"
+                aria-label="Chiudi editor">×</button>
+      </div>
+
+      <div class="pattern-modal-body">
+        <label class="pattern-field">
+          <span>Nome file (.txt)</span>
+          <input id="pattern-editor-filename" type="text"
+                 placeholder="es. sirena.txt" autocomplete="off"
+                 autocapitalize="off" spellcheck="false">
+        </label>
+
+        <div class="pattern-snippets" aria-label="Inserimento rapido">
+          <button type="button" data-insert="bpm = 120&#10;">BPM</button>
+          <button type="button" data-insert="repeat = 2&#10;">repeat</button>
+          <button type="button" data-insert="REST 200ms&#10;">REST</button>
+          <button type="button" data-insert="SWEEP 2000Hz 4000Hz 500ms&#10;">SWEEP</button>
+          <button type="button" data-insert="TRILL 2000Hz 2500Hz 30ms 10&#10;">TRILL</button>
+          <button type="button" data-insert="+">+</button>
+          <button type="button" data-insert="Hz ">Hz</button>
+          <button type="button" data-insert="ms">ms</button>
+          <button type="button" data-insert="1/4">1/4</button>
+        </div>
+
+        <textarea id="pattern-editor-text" rows="9"
+                  spellcheck="false" autocomplete="off"
+                  autocapitalize="off"
+                  placeholder="name = Mio pattern&#10;2000Hz 120ms&#10;REST 80ms&#10;2500Hz 120ms"></textarea>
+
+        <p id="pattern-editor-status" class="pattern-editor-status"
+           role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="pattern-modal-footer">
+        <button id="pattern-editor-validate" type="button">Verifica</button>
+        <div class="pattern-modal-footer-right">
+          <button id="pattern-editor-cancel" type="button">Annulla</button>
+          <button id="pattern-editor-save" type="button" class="primary">Salva</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

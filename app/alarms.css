@@ -1,0 +1,483 @@
+html,
+body {
+  height: auto;
+  min-height: 100%;
+  overflow-y: auto;
+}
+
+body {
+  min-height: 100vh;
+  padding: 12px 18px 10px;
+}
+
+.alarms-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: calc(100vh - 22px);
+}
+
+.alarms-section {
+  margin: 14px 0;
+}
+
+.alarms-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.alarms-heading h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  letter-spacing: 1.2px;
+}
+
+.alarms-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.alarms-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.alarms-tab {
+  min-height: 36px;
+  padding: 7px 14px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  cursor: pointer;
+}
+
+.alarms-tab.is-active {
+  color: #fff;
+  background: #2266aa;
+  border-color: #3f84c9;
+}
+
+.tab-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  font-size: 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-badge[hidden],
+.alarms-card[hidden],
+.timer-active-controls[hidden],
+.snooze-banner[hidden],
+.alm-modal[hidden] {
+  display: none;
+}
+
+.alarms-status {
+  min-height: 16px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.alarms-status.is-ok {
+  color: var(--green);
+}
+
+.alarms-status.is-error {
+  color: var(--red);
+}
+
+.alarms-card {
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.timer-display-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.timer-display-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.timer-display-clock {
+  margin-top: 4px;
+  font-size: clamp(46px, 9vw, 68px);
+  font-weight: 300;
+  line-height: 1.05;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-active-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.alm-sublabel {
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+
+.timer-presets {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.alm-sep {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.timer-custom-grid {
+  display: grid;
+  grid-template-columns: 78px 78px 78px minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.timer-sound-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.alm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.alm-control {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+.alm-btn,
+.alm-modal-header button {
+  min-height: 36px;
+  padding: 7px 13px;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alm-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.alm-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.alm-btn.primary {
+  color: #fff;
+  background: #2266aa;
+  border-color: #3f84c9;
+  font-weight: 700;
+}
+
+.alm-btn.danger {
+  color: var(--red);
+  border-color: rgba(255, 119, 119, 0.45);
+}
+
+.alarms-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.alarms-panel-header h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.alm-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.snooze-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: rgba(139, 75, 30, 0.22);
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.alarms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alarm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 13px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.alarm-item.is-disabled {
+  opacity: .58;
+}
+
+.alarm-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.alarm-time {
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.alarm-info {
+  min-width: 0;
+}
+
+.alarm-label {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.alarm-meta {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.alarm-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.alarm-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.alarm-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #2266aa;
+  cursor: pointer;
+}
+
+.alm-empty {
+  margin: 0;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Modale sveglia */
+.alm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.74);
+}
+
+.alm-modal-card {
+  width: min(500px, 100%);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.alm-modal-header,
+.alm-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--panel2);
+}
+
+.alm-modal-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.alm-modal-header h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.alm-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+}
+
+.alm-modal-footer {
+  border-top: 1px solid var(--border);
+}
+
+.alm-modal-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.alm-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.alm-day-chip {
+  min-height: 36px;
+  padding: 6px 2px;
+  color: var(--muted);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alm-day-chip.is-selected {
+  color: #fff;
+  background: #2266aa;
+  border-color: #3f84c9;
+}
+
+.alm-day-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.alm-mini-btn {
+  padding: 4px 8px;
+  color: var(--muted);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.alm-mini-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.alm-sound-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+@media (max-width: 660px) {
+  body {
+    padding: 12px;
+  }
+
+  .timer-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .timer-custom-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .timer-label-field {
+    grid-column: 1 / -1;
+  }
+
+  .timer-sound-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=WallClock - Verifica fascia oraria display all'avvio
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart={{INSTALL_DIR}}/scripts/backlight.sh auto
+
+[Install]
+WantedBy=multi-user.target

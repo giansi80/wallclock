@@ -1,0 +1,17 @@
+[Unit]
+Description=WallClock Audio Events
+Requires=wallclock-audio-manager.service
+After=bluetooth.service bluealsa.service wallclock-collector.service wallclock-audio-manager.service
+Wants=bluealsa.service
+
+[Service]
+Type=simple
+User={{USER}}
+Group={{GROUP}}
+WorkingDirectory={{INSTALL_DIR}}
+ExecStart=/usr/bin/python3 {{INSTALL_DIR}}/audio/events.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

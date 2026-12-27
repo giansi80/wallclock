@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "output": "buzzer",
+  "bluetooth_device": "",
+  "volume": 0.35,
+  "hourly_chime": true,
+  "uptime_kuma_down": true,
+  "uptime_kuma_pending": true,
+  "state_directory": "/tmp/wallclock/audio",
+  "midi_gain": 0.8,
+  "sounds": {
+    "defaults": {
+      "hourly": {
+        "type": "default"
+      },
+      "pending": {
+        "type": "default"
+      },
+      "down": {
+        "type": "default"
+      }
+    },
+    "hourly_overrides": {}
+  }
+}

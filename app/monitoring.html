@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>WALLCLOCK · Monitoring</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="monitoring.css">
+</head>
+<body>
+  <main class="dashboard monitoring-page">
+    <header>
+      <div class="brand">WALLCLOCK</div>
+    </header>
+
+    <section class="monitoring-section">
+      <div class="monitoring-heading">
+        <div>
+          <h1>MONITORING</h1>
+          <p>Stato dei servizi · Uptime Kuma</p>
+        </div>
+        <span id="monitoring-source-time">Aggiornamento...</span>
+      </div>
+
+      <div id="kuma-summary" class="monitoring-summary">
+        <div class="summary-item">
+          <span class="summary-label">MONITOR</span>
+          <strong id="kuma-total">--</strong>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">ONLINE</span>
+          <strong class="status-up" id="kuma-up">--</strong>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">PROBLEMI</span>
+          <strong class="status-down" id="kuma-problems">--</strong>
+        </div>
+      </div>
+
+      <div id="kuma-warning" class="monitoring-warning" hidden></div>
+
+      <section id="kuma-setup" class="monitoring-setup" hidden>
+        <div class="setup-header">
+          <h2 id="kuma-setup-title">Monitoraggio Uptime Kuma non configurato</h2>
+          <p id="kuma-setup-subtitle">
+            Questa sezione è facoltativa. Per attivarla è necessario un server Uptime Kuma
+            raggiungibile da WallClock con una <strong>Status Page pubblica</strong>.
+          </p>
+        </div>
+
+        <ol class="setup-steps">
+          <li>
+            <strong>Pubblica una Status Page su Uptime Kuma</strong>
+            <span>Accedi a Uptime Kuma, vai su <em>Status Pages</em>, creane una (o usane una esistente) e aggiungi i monitor che vuoi tenere sotto controllo.</span>
+          </li>
+          <li>
+            <strong>Copia l'URL pubblico della pagina</strong>
+            <span>Apri la Status Page pubblica e copia il suo indirizzo completo (ad esempio <code>https://monitoring.esempio.it/status/general</code>).</span>
+          </li>
+          <li>
+            <strong>Inserisci l'URL nelle Impostazioni avanzate</strong>
+            <span>Abilita <em>Monitoraggio Uptime Kuma</em>, incolla l'URL e premi <em>Salva Uptime Kuma</em>. WallClock ricaverà automaticamente gli endpoint API.</span>
+          </li>
+        </ol>
+
+        <div class="setup-example">
+          <div class="setup-example-title">Esempio di conversione automatica</div>
+          <div class="setup-example-row">
+            <span class="setup-example-label">URL inserito</span>
+            <code>https://monitoring.esempio.it/status/general</code>
+          </div>
+          <div class="setup-example-row">
+            <span class="setup-example-label">API config</span>
+            <code>https://monitoring.esempio.it/api/status-page/general</code>
+          </div>
+          <div class="setup-example-row">
+            <span class="setup-example-label">API heartbeat</span>
+            <code>https://monitoring.esempio.it/api/status-page/heartbeat/general</code>
+          </div>
+        </div>
+
+        <div class="setup-actions">
+          <a href="settings.html#uptime-kuma-section" class="setup-btn">Apri Impostazioni avanzate</a>
+          <span class="setup-note">
+            Finché non è configurato, l'orologio, la diagnostica, la suoneria oraria, i MIDI e i pattern funzionano normalmente.
+          </span>
+        </div>
+      </section>
+
+      <div id="kuma-services" class="monitoring-grid">
+        <div class="monitoring-empty">Caricamento monitor...</div>
+      </div>
+    </section>
+
+    <footer>
+      Dati aggiornati automaticamente · WallClock
+    </footer>
+  </main>
+
+  <script src="monitoring.js"></script>
+</body>
+</html>
