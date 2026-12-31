@@ -15,6 +15,7 @@ sys.path.insert(0, str(PROJECT_DIR))
 
 from audio.manager_client import send_command
 from audio.audio import bluetooth_available, load_config
+import i18n
 
 MIDI_ROOT = PROJECT_DIR / "audio" / "media" / "midi"
 MAX_UPLOAD_SIZE = 20 * 1024 * 1024
@@ -23,19 +24,19 @@ MAX_JSON_SIZE = 4096
 def _reject_symlinks(relative):
     """Impedisce di attraversare collegamenti simbolici."""
     if not isinstance(relative, str) or "\\" in relative:
-        raise ValueError("Percorso non valido.")
+        raise ValueError(i18n.t("errors.path_invalid"))
 
     requested = Path(relative)
 
     if requested.is_absolute() or ".." in requested.parts:
-        raise ValueError("Percorso non consentito.")
+        raise ValueError(i18n.t("errors.path_forbidden"))
 
     current = MIDI_ROOT
 
     for part in requested.parts:
         current = current / part
         if current.is_symlink():
-            raise ValueError("I collegamenti simbolici non sono consentiti.")
+            raise ValueError(i18n.t("errors.symlinks_forbidden"))
 
 
 def resolve_folder(relative=""):
@@ -46,11 +47,11 @@ def resolve_folder(relative=""):
     target = (root / relative).resolve(strict=True)
 
     if not target.is_relative_to(root):
-        raise ValueError("Percorso fuori dalla raccolta MIDI.")
+        raise ValueError(i18n.t("errors.midi_outside_root"))
 
     if not target.is_dir():
 
-        raise ValueError("Cartella MIDI non valida.")
+        raise ValueError(i18n.t("errors.midi_folder_invalid"))
 
     return target
 
@@ -63,14 +64,14 @@ def resolve_file(relative):
     target = (root / relative).resolve(strict=True)
 
     if not target.is_relative_to(root):
-        raise ValueError("Percorso fuori dalla raccolta MIDI.")
+        raise ValueError(i18n.t("errors.midi_outside_root"))
 
     if not target.is_file():
 
-        raise ValueError("File MIDI non valido.")
+        raise ValueError(i18n.t("errors.midi_file_invalid"))
 
     if target.suffix.lower() not in (".mid", ".midi"):
-        raise ValueError("Sono ammessi soltanto file MIDI.")
+        raise ValueError(i18n.t("errors.midi_ext_only"))
 
     return target
 
@@ -122,13 +123,13 @@ def list_folder(relative=""):
 def create_folder(parent, name):
     """Crea una sottocartella nella raccolta MIDI."""
     if not valid_name(name):
-        raise ValueError("Nome cartella non valido.")
+        raise ValueError(i18n.t("errors.midi_folder_name_invalid"))
 
     folder = resolve_folder(parent)
     target = folder / name
 
     if target.exists() or target.is_symlink():
-        raise FileExistsError("La cartella o il nome esistono già.")
+        raise FileExistsError(i18n.t("errors.midi_folder_exists"))
 
     target.mkdir()
     return {"ok": True, "name": name}
@@ -145,7 +146,7 @@ def delete_file(relative):
 def delete_folder(relative):
     """Elimina esclusivamente una cartella vuota."""
     if not isinstance(relative, str) or not relative:
-        raise ValueError("Non è possibile eliminare la raccolta principale.")
+        raise ValueError(i18n.t("errors.midi_root_delete"))
 
     _reject_symlinks(relative)
     target = resolve_folder(relative)
@@ -156,19 +157,19 @@ def delete_folder(relative):
 def upload_file(folder_relative, filename, source, content_length):
     """Carica e verifica un file MIDI senza sovrascrivere file esistenti."""
     if not valid_name(filename):
-        raise ValueError("Nome file non valido.")
+        raise ValueError(i18n.t("errors.midi_file_name_invalid"))
 
     if Path(filename).suffix.lower() not in (".mid", ".midi"):
-        raise ValueError("Sono ammessi soltanto file .mid e .midi.")
+        raise ValueError(i18n.t("errors.midi_ext_only"))
 
     if not isinstance(content_length, int) or not 0 < content_length <= MAX_UPLOAD_SIZE:
-        raise ValueError("Dimensione file non valida (massimo 20 MB).")
+        raise ValueError(i18n.t("errors.midi_file_size_invalid"))
 
     folder = resolve_folder(folder_relative)
     target = folder / filename
 
     if target.exists() or target.is_symlink():
-        raise FileExistsError("Esiste già un file con questo nome.")
+        raise FileExistsError(i18n.t("errors.midi_file_exists"))
 
     temporary = None
 
@@ -186,14 +187,14 @@ def upload_file(folder_relative, filename, source, content_length):
             while remaining:
                 chunk = source.read(min(65536, remaining))
                 if not chunk:
-                    raise ValueError("Caricamento incompleto.")
+                    raise ValueError(i18n.t("errors.midi_upload_incomplete"))
                 output.write(chunk)
                 remaining -= len(chunk)
 
         # Verifica che il file sia un MIDI leggibile.
         midi = mido.MidiFile(str(temporary), clip=True)
         if not midi.tracks:
-            raise ValueError("Il file MIDI non contiene tracce.")
+            raise ValueError(i18n.t("errors.midi_no_tracks"))
 
         # Creazione atomica: non sovrascrive un file concorrente.
         os.link(temporary, target)
@@ -213,12 +214,12 @@ def read_json(handler):
     length = int(handler.headers.get("Content-Length", "0"))
 
     if length <= 0 or length > MAX_JSON_SIZE:
-        raise ValueError("Dimensione richiesta non valida.")
+        raise ValueError(i18n.t("errors.request_size_invalid"))
 
     payload = json.loads(handler.rfile.read(length))
 
     if not isinstance(payload, dict):
-        raise ValueError("Formato JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
 
     return payload
 
@@ -226,7 +227,7 @@ def read_json(handler):
 def breadcrumbs(relative):
     """Genera i segmenti del percorso corrente."""
     parts = Path(relative).parts
-    result = [{"name": "Raccolta MIDI", "path": ""}]
+    result = [{"name": i18n.t("midi.breadcrumb_root"), "path": ""}]
     current = Path()
 
     for part in parts:
@@ -271,7 +272,7 @@ def handle_get(handler, parsed):
         folder_values = query.get("folder", [""])
 
         if len(folder_values) != 1:
-            raise ValueError("Parametro cartella non valido.")
+            raise ValueError(i18n.t("errors.midi_param_folder"))
 
         relative = folder_values[0]
         result = list_folder(relative)
@@ -314,7 +315,7 @@ def handle_post(handler, parsed):
         folders = query.get("folder", [""])
 
         if len(folders) != 1:
-            raise ValueError("Parametro cartella non valido.")
+            raise ValueError(i18n.t("errors.midi_param_folder"))
 
         filename = unquote(handler.headers.get("X-MIDI-Filename", ""))
         raw_length = handler.headers.get("Content-Length", "")
@@ -322,7 +323,7 @@ def handle_post(handler, parsed):
         try:
             content_length = int(raw_length)
         except (TypeError, ValueError):
-            raise ValueError("Dimensione file non valida.")
+            raise ValueError(i18n.t("errors.midi_size_header_invalid"))
 
         return upload_file(
             folders[0],

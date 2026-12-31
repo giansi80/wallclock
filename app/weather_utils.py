@@ -7,6 +7,8 @@ import subprocess
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
+import i18n
+
 UA = (
     "Mozilla/5.0 (X11; Linux aarch64) "
     "AppleWebKit/537.36 Chrome/156.0.0.0 Safari/537.36"
@@ -49,15 +51,19 @@ WMO_WEATHER = {
     99: ("Temporale forte con grandine", "thunder"),
 }
 
-WIND_DIRECTIONS = ("N", "NE", "E", "SE", "S", "SO", "O", "NO")
+WIND_DIRECTIONS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
 
-def describe_wmo(code):
+def describe_wmo(code, lang=None):
     try:
         key = int(code)
     except (TypeError, ValueError):
-        return "Non disponibile", "cloudy"
-    return WMO_WEATHER.get(key, ("Condizioni variabili", "cloudy"))
+        return i18n.t("common.unavailable", lang=lang), "cloudy"
+    default_desc, icon = WMO_WEATHER.get(key, ("", "cloudy"))
+    localized = i18n.t(f"wmo.{key}", lang=lang)
+    if localized == f"wmo.{key}":
+        localized = default_desc or i18n.t("wmo.unknown", lang=lang)
+    return localized, icon
 
 
 def wind_direction_label(degrees):
@@ -148,7 +154,7 @@ def resolve_weather_config(config):
 def validate_weather_payload(payload):
     """Valida il payload POST /api/weather/settings e restituisce il dict da salvare."""
     if not isinstance(payload, dict):
-        raise ValueError("Payload JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
 
     enabled = bool(payload.get("enabled", False))
     name = str(payload.get("name") or "").strip()[:80]
@@ -165,17 +171,17 @@ def validate_weather_payload(payload):
             lat = round(float(lat_raw), 4)
             lon = round(float(lon_raw), 4)
         except (TypeError, ValueError) as error:
-            raise ValueError("Coordinate geografiche non valide.") from error
+            raise ValueError(i18n.t("errors.weather_coords_invalid")) from error
         if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
-            raise ValueError("Coordinate geografiche fuori intervallo.")
+            raise ValueError(i18n.t("errors.weather_coords_range"))
 
     if enabled and (not name or lat is None or lon is None):
-        raise ValueError("Seleziona prima una località valida per abilitare il Meteo locale.")
+        raise ValueError(i18n.t("errors.weather_location_required"))
 
     try:
         interval = int(payload.get("interval_minutes", 15))
     except (TypeError, ValueError) as error:
-        raise ValueError("Intervallo di aggiornamento non valido.") from error
+        raise ValueError(i18n.t("errors.weather_interval_invalid")) from error
     interval = max(5, min(120, interval))
 
     return {
@@ -327,20 +333,21 @@ def _curl_json(url, timeout=10):
         timeout=timeout + 2,
     )
     if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or "Richiesta Open-Meteo non riuscita.")
+        raise RuntimeError(result.stderr.strip() or i18n.t("errors.weather_fetch_failed"))
     return json.loads(result.stdout)
 
 
-def search_locations(query, count=8):
-    """Cerca località nel mondo tramite Open-Meteo Geocoding API (in italiano)."""
+def search_locations(query, count=8, language=None):
+    """Cerca località nel mondo tramite Open-Meteo Geocoding API nella lingua attiva."""
     cleaned = str(query or "").strip()
     if len(cleaned) < 2:
-        raise ValueError("Inserisci almeno 2 caratteri per cercare una località.")
+        raise ValueError(i18n.t("errors.weather_search_short"))
 
+    lang_param = (language or i18n.get_active_language() or "en").split("-")[0].lower()
     params = urlencode({
         "name": cleaned,
         "count": max(1, min(15, int(count))),
-        "language": "it",
+        "language": lang_param,
         "format": "json",
     })
     raw = _curl_json(f"{GEOCODING_URL}?{params}", timeout=10)
@@ -432,6 +439,7 @@ def fetch_weather_data(weather_cfg, now=None):
             "hour": ts[11:16] if len(ts) >= 16 else ts,
             "temperature_c": round(float(h_temps[idx]), 1) if idx < len(h_temps) and h_temps[idx] is not None else None,
             "precipitation_prob": int(h_probs[idx]) if idx < len(h_probs) and h_probs[idx] is not None else None,
+            "weather_code": code,
             "icon": icon,
             "description": desc,
             "is_day": bool(h_is_day[idx]) if idx < len(h_is_day) else True,
@@ -462,6 +470,7 @@ def fetch_weather_data(weather_cfg, now=None):
             "precipitation_prob": int(d_prob[idx]) if idx < len(d_prob) and d_prob[idx] is not None else None,
             "sunrise_hm": sr[11:16] if isinstance(sr, str) and len(sr) >= 16 else None,
             "sunset_hm": ss[11:16] if isinstance(ss, str) and len(ss) >= 16 else None,
+            "weather_code": code,
             "icon": icon,
             "description": desc,
         })

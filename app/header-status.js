@@ -195,18 +195,23 @@ if (!window.__wallclockScreensaverInit) {
     function updateScreensaverClock(cfg) {
         if (!ssTimeEl) return;
         const now = new Date();
-        ssTimeEl.textContent = now.toLocaleTimeString("it-IT", {
-            hour: "2-digit",
-            minute: "2-digit",
-            ...(cfg.show_seconds ? { second: "2-digit" } : {}),
-            hour12: false,
-        });
-        if (cfg.show_date) {
-            ssDateEl.textContent = now.toLocaleDateString("it-IT", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
+        const i18n = window.WallClockI18n;
+        ssTimeEl.textContent = i18n
+            ? i18n.formatTime(now, {
+                hour: "2-digit",
+                minute: "2-digit",
+                ...(cfg.show_seconds ? { second: "2-digit" } : {}),
+            })
+            : now.toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+                ...(cfg.show_seconds ? { second: "2-digit" } : {}),
+                hour12: false,
             });
+        if (cfg.show_date) {
+            ssDateEl.textContent = i18n
+                ? i18n.formatDate(now, { weekday: "long", day: "numeric", month: "long" })
+                : now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
             ssDateEl.hidden = false;
         } else {
             ssDateEl.hidden = true;
@@ -286,7 +291,9 @@ if (!window.__wallclockScreensaverInit) {
                 if (cfg.show_weather && weather && weather.enabled && weather.available && weather.current) {
                     const cur = weather.current;
                     const temp = cur.temperature_c != null ? `${cur.temperature_c.toFixed(1)} °C` : "";
-                    const desc = cur.description || "";
+                    const desc = window.WallClockI18n
+                        ? window.WallClockI18n.describeWmo(cur.weather_code, cur.description || "")
+                        : (cur.description || "");
                     const label = [temp, desc].filter(Boolean).join(" · ");
                     ssWeatherEl.textContent = label;
                     ssWeatherEl.hidden = !label;
@@ -565,17 +572,21 @@ if (!window.__wallclockRingOverlayInit && window.parent === window) {
                     window.__wallclockHideScreensaver();
                 }
                 ensureRingOverlayDom();
+                const i18n = window.WallClockI18n;
                 const isTimer = ringing.kind === "timer";
-                ringBadgeEl.textContent = isTimer ? "TIMER SCADUTO" : "SVEGLIA";
-                ringTimeEl.textContent = ringing.time_label || new Date().toLocaleTimeString("it-IT", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                });
-                ringLabelEl.textContent = ringing.label || (isTimer ? "Timer" : "Sveglia");
+                ringBadgeEl.textContent = i18n
+                    ? i18n.t(isTimer ? "ring_overlay.badge_timer" : "ring_overlay.badge_alarm")
+                    : (isTimer ? "TIMER FINISHED" : "ALARM");
+                ringTimeEl.textContent = ringing.time_label || (i18n
+                    ? i18n.formatTime(new Date(), { hour: "2-digit", minute: "2-digit" })
+                    : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }));
+                ringLabelEl.textContent = ringing.label || (i18n
+                    ? i18n.t(isTimer ? "ring_overlay.default_timer" : "ring_overlay.default_alarm")
+                    : (isTimer ? "Timer" : "Alarm"));
                 ringSnoozeBtn.textContent = isTimer
-                    ? "+1 MIN"
-                    : `SNOOZE (+${ringing.snooze_minutes || 5} min)`;
+                    ? (i18n ? i18n.t("ring_overlay.snooze_timer") : "+1 MIN")
+                    : (i18n ? i18n.t("ring_overlay.snooze_alarm", { minutes: ringing.snooze_minutes || 5 }) : `SNOOZE (+${ringing.snooze_minutes || 5} min)`);
+                ringStopBtn.textContent = i18n ? i18n.t("ring_overlay.stop") : "STOP";
                 ringOverlay.hidden = false;
             } else if (ringOverlay && !ringOverlay.hidden) {
                 ringOverlay.hidden = true;

@@ -4,8 +4,8 @@ document.documentElement.dataset.theme =
   localStorage.getItem("wallclock-theme") === "light" ? "light" : "dark";
 
 const $ = id => document.getElementById(id);
-
-const DAY_NAMES = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"];
+const i18n = window.WallClockI18n;
+const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
 
 let availablePatterns = [];
 let availableMidis = [];
@@ -26,10 +26,10 @@ async function apiRequest(url, options = {}) {
   try {
     result = await response.json();
   } catch {
-    throw new Error("Risposta non valida dal server.");
+    throw new Error(t("errors.invalid_server_response"));
   }
   if (!response.ok || result.ok === false) {
-    throw new Error(result.error || `Errore HTTP ${response.status}`);
+    throw new Error(result.error || `HTTP ${response.status}`);
   }
   return result;
 }
@@ -70,7 +70,7 @@ function valueToSpec(value) {
 
 function describeSound(spec, kind) {
   if (!spec || !spec.type || spec.type === "default") {
-    return kind === "timer" ? "Suono base timer" : "Suono base sveglia";
+    return kind === "timer" ? t("alarms.sound_default_timer") : t("alarms.sound_default_alarm");
   }
   if (spec.type === "pattern") {
     const found = availablePatterns.find(p => p.path === spec.path);
@@ -79,16 +79,16 @@ function describeSound(spec, kind) {
   if (spec.type === "midi") {
     return `MIDI: ${spec.path}`;
   }
-  return "Suono base";
+  return t("alarms.sound_default_generic");
 }
 
 function describeDays(days) {
-  if (!Array.isArray(days) || days.length === 0) return "Una volta";
+  if (!Array.isArray(days) || days.length === 0) return t("days.once");
   const sorted = [...days].sort((a, b) => a - b);
-  if (sorted.length === 7) return "Tutti i giorni";
-  if (sorted.join(",") === "0,1,2,3,4") return "Lun–Ven";
-  if (sorted.join(",") === "5,6") return "Weekend";
-  return sorted.map(d => DAY_NAMES[d] || "").filter(Boolean).join(", ");
+  if (sorted.length === 7) return t("days.daily");
+  if (sorted.join(",") === "0,1,2,3,4") return t("days.weekdays");
+  if (sorted.join(",") === "5,6") return t("days.weekend");
+  return sorted.map(d => (i18n ? i18n.dayShort(d) : "")).filter(Boolean).join(", ");
 }
 
 function populateSoundSelect(selectEl, kind, currentSpec) {
@@ -96,21 +96,21 @@ function populateSoundSelect(selectEl, kind, currentSpec) {
   selectEl.replaceChildren();
 
   const baseGroup = document.createElement("optgroup");
-  baseGroup.label = "Base";
+  baseGroup.label = t("alarms.sound_group_base");
   const optBase = document.createElement("option");
   optBase.value = "default:";
   optBase.textContent = kind === "timer"
-    ? "Standard Timer (BT + buzzer)"
-    : "Standard Sveglia (BT + buzzer)";
+    ? t("alarms.sound_opt_timer_std")
+    : t("alarms.sound_opt_alarm_std");
   baseGroup.append(optBase);
   selectEl.append(baseGroup);
 
   const patGroup = document.createElement("optgroup");
-  patGroup.label = "Patterns (.txt)";
+  patGroup.label = t("alarms.sound_group_patterns");
   if (availablePatterns.length === 0) {
     const empty = document.createElement("option");
     empty.disabled = true;
-    empty.textContent = "Nessun pattern valido";
+    empty.textContent = t("alarms.sound_no_patterns");
     patGroup.append(empty);
   } else {
     availablePatterns.forEach(pat => {
@@ -123,11 +123,11 @@ function populateSoundSelect(selectEl, kind, currentSpec) {
   selectEl.append(patGroup);
 
   const midiGroup = document.createElement("optgroup");
-  midiGroup.label = "MIDI (BT con fallback base buzzer)";
+  midiGroup.label = t("alarms.sound_group_midi");
   if (availableMidis.length === 0) {
     const empty = document.createElement("option");
     empty.disabled = true;
-    empty.textContent = "Nessun file MIDI";
+    empty.textContent = t("alarms.sound_no_midis");
     midiGroup.append(empty);
   } else {
     availableMidis.forEach(midi => {
@@ -186,30 +186,44 @@ function renderState(data) {
 
   if (timer.status === "running") {
     clockEl.textContent = formatDuration(timer.remaining_seconds);
-    labelEl.textContent = `${timer.label || "Timer"} · In esecuzione`;
-    pauseBtn.textContent = "Pausa";
+    labelEl.textContent = t("alarms.timer_running", { label: timer.label || t("ring_overlay.default_timer") });
+    pauseBtn.textContent = t("alarms.timer_pause");
     activeCtrl.hidden = false;
   } else if (timer.status === "paused") {
     clockEl.textContent = formatDuration(timer.remaining_seconds);
-    labelEl.textContent = `${timer.label || "Timer"} · In pausa`;
-    pauseBtn.textContent = "Riprendi";
+    labelEl.textContent = t("alarms.timer_paused", { label: timer.label || t("ring_overlay.default_timer") });
+    pauseBtn.textContent = t("alarms.timer_resume");
     activeCtrl.hidden = false;
   } else {
     const customSec = getCustomTimerSeconds();
     clockEl.textContent = formatDuration(customSec);
-    labelEl.textContent = "Timer pronto";
+    labelEl.textContent = t("alarms.timer_ready");
     activeCtrl.hidden = true;
   }
 
   // Riepilogo prossima sveglia e Snooze
-  $("next-alarm-summary").textContent = next
-    ? `Prossima sveglia: ${next.day_label} alle ${next.time} (${next.label})`
-    : "Nessuna sveglia attiva.";
+  if (next) {
+    let dayLabel = next.day_label || "";
+    if (typeof next.day_offset === "number") {
+      if (next.day_offset === 0) dayLabel = t("days.today");
+      else if (next.day_offset === 1) dayLabel = t("days.tomorrow");
+      else if (typeof next.weekday === "number" && i18n) dayLabel = i18n.dayShort(next.weekday);
+    }
+    $("next-alarm-summary").textContent = t("alarms.next_alarm_summary", {
+      day: dayLabel,
+      time: next.time,
+      label: next.label,
+    });
+  } else {
+    $("next-alarm-summary").textContent = t("alarms.no_active_alarm");
+  }
 
   const snoozeBanner = $("snooze-banner");
   if (snooze && snooze.remaining_seconds > 0) {
-    $("snooze-banner-text").textContent =
-      `Snooze attivo (${snooze.label || "Sveglia"}): risuonerà tra ${formatDuration(snooze.remaining_seconds)}`;
+    $("snooze-banner-text").textContent = t("alarms.snooze_banner", {
+      label: snooze.label || t("ring_overlay.default_alarm"),
+      remaining: formatDuration(snooze.remaining_seconds),
+    });
     snoozeBanner.hidden = false;
   } else {
     snoozeBanner.hidden = true;
@@ -221,7 +235,7 @@ function renderState(data) {
   if (alarms.length === 0) {
     const empty = document.createElement("p");
     empty.className = "alm-empty";
-    empty.textContent = "Nessuna sveglia configurata. Premi \"+ Nuova sveglia\" per aggiungerne una.";
+    empty.textContent = t("alarms.empty");
     listEl.append(empty);
     return;
   }
@@ -243,11 +257,11 @@ function renderState(data) {
 
     const lbl = document.createElement("div");
     lbl.className = "alarm-label";
-    lbl.textContent = alarm.label || "Sveglia";
+    lbl.textContent = alarm.label || t("ring_overlay.default_alarm");
 
     const meta = document.createElement("div");
     meta.className = "alarm-meta";
-    meta.textContent = `${describeDays(alarm.days)} · ${describeSound(alarm.sound, "alarm")} · Snooze ${alarm.snooze_minutes} min`;
+    meta.textContent = `${describeDays(alarm.days)} · ${describeSound(alarm.sound, "alarm")} · ${t("alarms.meta_snooze", { minutes: alarm.snooze_minutes })}`;
 
     info.append(lbl, meta);
     main.append(timeEl, info);
@@ -264,30 +278,36 @@ function renderState(data) {
       try {
         const res = await postJson("/api/alarms/toggle", { id: alarm.id, enabled: toggleCb.checked });
         renderState(res);
-        setStatus(toggleCb.checked ? `Sveglia ${alarm.time} attivata.` : `Sveglia ${alarm.time} disattivata.`, "ok");
+        setStatus(
+          t(toggleCb.checked ? "alarms.alarm_enabled_msg" : "alarms.alarm_disabled_msg", { time: alarm.time }),
+          "ok"
+        );
       } catch (error) {
         toggleCb.checked = !toggleCb.checked;
         setStatus(error.message, "error");
       }
     });
-    toggleLbl.append(toggleCb, document.createTextNode(alarm.enabled ? "Attiva" : "Spenta"));
+    toggleLbl.append(
+      toggleCb,
+      document.createTextNode(t(alarm.enabled ? "alarms.status_enabled" : "alarms.status_disabled"))
+    );
 
     const editBtn = document.createElement("button");
     editBtn.type = "button";
     editBtn.className = "alm-btn";
-    editBtn.textContent = "Modifica";
+    editBtn.textContent = t("common.edit");
     editBtn.addEventListener("click", () => openAlarmModal(alarm));
 
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "alm-btn danger";
-    delBtn.textContent = "Elimina";
+    delBtn.textContent = t("common.delete");
     delBtn.addEventListener("click", async () => {
-      if (!window.confirm(`Eliminare la sveglia "${alarm.label}" (${alarm.time})?`)) return;
+      if (!window.confirm(t("alarms.alarm_delete_confirm", { label: alarm.label, time: alarm.time }))) return;
       try {
         const res = await postJson("/api/alarms/delete", { id: alarm.id });
         renderState(res);
-        setStatus("Sveglia eliminata.", "ok");
+        setStatus(t("alarms.alarm_deleted_msg"), "ok");
       } catch (error) {
         setStatus(error.message, "error");
       }
@@ -308,7 +328,7 @@ function getCustomTimerSeconds() {
 
 async function startTimerWithDuration(seconds, customLabel = "") {
   if (seconds < 1) {
-    setStatus("Imposta una durata di almeno 1 secondo.", "error");
+    setStatus(t("alarms.timer_min_duration"), "error");
     return;
   }
   const label = customLabel || $("timer-label").value.trim() || `Timer ${formatDuration(seconds)}`;
@@ -316,7 +336,7 @@ async function startTimerWithDuration(seconds, customLabel = "") {
   try {
     const res = await postJson("/api/timers/start", { duration_seconds: seconds, label, sound });
     renderState(res);
-    setStatus(`Timer avviato (${formatDuration(seconds)}).`, "ok");
+    setStatus(t("alarms.timer_started", { duration: formatDuration(seconds) }), "ok");
   } catch (error) {
     setStatus(error.message, "error");
   }
@@ -339,7 +359,9 @@ function getModalDays() {
 
 function openAlarmModal(alarm = null) {
   editingAlarmId = alarm ? alarm.id : null;
-  $("alarm-modal-title").textContent = alarm ? `Modifica sveglia (${alarm.time})` : "Nuova sveglia";
+  $("alarm-modal-title").textContent = alarm
+    ? t("alarms.modal_edit_title", { time: alarm.time })
+    : t("alarms.modal_new_title");
   $("alarm-time").value = alarm ? alarm.time : "07:00";
   $("alarm-snooze").value = String(alarm ? alarm.snooze_minutes : 5);
   $("alarm-label").value = alarm ? alarm.label : "";
@@ -356,7 +378,7 @@ async function saveAlarmFromModal() {
   const payload = {
     id: editingAlarmId || "",
     time: $("alarm-time").value,
-    label: $("alarm-label").value.trim() || "Sveglia",
+    label: $("alarm-label").value.trim() || t("ring_overlay.default_alarm"),
     days: getModalDays(),
     snooze_minutes: Number($("alarm-snooze").value) || 5,
     sound: valueToSpec($("alarm-sound").value),
@@ -366,7 +388,7 @@ async function saveAlarmFromModal() {
     const res = await postJson("/api/alarms/save", payload);
     closeAlarmModal();
     renderState(res);
-    setStatus(`Sveglia ${payload.time} salvata.`, "ok");
+    setStatus(t("alarms.alarm_saved_msg", { time: payload.time }), "ok");
   } catch (error) {
     setStatus(error.message, "error");
   }
@@ -394,13 +416,12 @@ async function updateHeaderNetwork() {
     const data = await response.json();
     const network = data.network || {};
     $("network-dot").classList.toggle("offline", !network.online);
-    const netLabel = network.type === "wifi"
-      ? "WI-FI ONLINE"
-      : (network.type === "network" ? "RETE ONLINE" : "ETHERNET ONLINE");
-    $("network-label").textContent = network.online ? netLabel : "RETE ASSENTE";
+    $("network-label").textContent = i18n
+      ? i18n.networkLabel(network)
+      : (network.online ? "ONLINE" : "OFFLINE");
     $("updated-at").textContent = data.updated_at
-      ? `Aggiornato alle ${new Date(data.updated_at).toLocaleTimeString("it-IT")}`
-      : "Dati aggiornati";
+      ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+      : t("common.data_updated");
   } catch {
     // Mantiene ultimo stato header
   }
@@ -444,7 +465,7 @@ $("timer-cancel-btn").addEventListener("click", async () => {
   try {
     const res = await postJson("/api/timers/cancel");
     renderState(res);
-    setStatus("Timer annullato.");
+    setStatus(t("alarms.timer_cancelled"));
   } catch (error) {
     setStatus(error.message, "error");
   }
@@ -453,7 +474,7 @@ $("timer-cancel-btn").addEventListener("click", async () => {
 $("timer-test-sound").addEventListener("click", async () => {
   try {
     await postJson("/api/alarms/test", { kind: "timer", sound: valueToSpec($("timer-sound").value) });
-    setStatus("Prova suono timer avviata.", "ok");
+    setStatus(t("alarms.timer_test_started"), "ok");
   } catch (error) {
     setStatus(error.message, "error");
   }
@@ -484,7 +505,7 @@ document.querySelectorAll("[data-days-preset]").forEach(btn => {
 $("alarm-test-sound").addEventListener("click", async () => {
   try {
     await postJson("/api/alarms/test", { kind: "alarm", sound: valueToSpec($("alarm-sound").value) });
-    setStatus("Prova suono sveglia avviata.", "ok");
+    setStatus(t("alarms.alarm_test_started"), "ok");
   } catch (error) {
     setStatus(error.message, "error");
   }
@@ -494,7 +515,7 @@ $("snooze-cancel-btn").addEventListener("click", async () => {
   try {
     const res = await postJson("/api/alarms/cancel-snooze");
     renderState(res);
-    setStatus("Snooze annullato.");
+    setStatus(t("alarms.snooze_cancelled"));
   } catch (error) {
     setStatus(error.message, "error");
   }
@@ -505,6 +526,10 @@ if (window.location.hash === "#alarms") {
   switchTab("alarms");
 }
 
+window.addEventListener("wallclock-language-changed", () => {
+  loadAll(true);
+  updateHeaderNetwork();
+});
 loadAll(true);
 updateHeaderNetwork();
 window.setInterval(() => loadAll(false), 1000);

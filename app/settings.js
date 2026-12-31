@@ -3,6 +3,9 @@
 document.documentElement.dataset.theme =
     localStorage.getItem("wallclock-theme") === "light" ? "light" : "dark";
 
+const i18n = window.WallClockI18n;
+const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
+
 const isEmbedded = new URLSearchParams(window.location.search).has("embed");
 if (isEmbedded) {
     document.documentElement.classList.add("is-embedded");
@@ -22,6 +25,7 @@ const brightnessSlider = document.getElementById("adv-brightness-slider");
 const brightnessValue = document.getElementById("adv-brightness-value");
 const clockSizeSelect = document.getElementById("adv-clock-size");
 const themeModeSelect = document.getElementById("adv-theme-mode");
+const languageSelect = document.getElementById("adv-language");
 const themeSunNote = document.getElementById("adv-theme-sun-note");
 const displayAlways = document.getElementById("adv-display-always");
 const displaySchedule = document.getElementById("adv-display-schedule");
@@ -140,10 +144,10 @@ async function apiRequest(url, options = {}) {
     try {
         result = await response.json();
     } catch {
-        throw new Error("Risposta non valida dal server.");
+        throw new Error(t("errors.invalid_server_response"));
     }
     if (!response.ok || result.ok === false) {
-        throw new Error(result.error || `Errore HTTP ${response.status}`);
+        throw new Error(result.error || `HTTP ${response.status}`);
     }
     return result;
 }
@@ -178,20 +182,20 @@ function valueToSpec(value) {
 
 function describeSpec(spec) {
     if (!spec || spec.type === "default") {
-        return "Suono base (patterns.py)";
+        return t("settings.sound_spec_default");
     }
     if (spec.type === "silent") {
-        return "Silenzioso";
+        return t("settings.sound_spec_silent");
     }
     if (spec.type === "pattern") {
         const found = availablePatterns.find((item) => item.path === spec.path);
-        return found ? `Pattern: ${found.name} (${found.path})` : `Pattern: ${spec.path} (non valido/mancante)`;
+        return found ? `Pattern: ${found.name} (${found.path})` : t("settings.sound_spec_pattern_missing", { path: spec.path });
     }
     if (spec.type === "midi") {
         const found = availableMidis.find((item) => item.path === spec.path);
-        return found ? `MIDI: ${found.path}` : `MIDI: ${spec.path} (mancante)`;
+        return found ? `MIDI: ${found.path}` : t("settings.sound_spec_midi_missing", { path: spec.path });
     }
-    return "Suono base";
+    return t("alarms.sound_default_generic");
 }
 
 function hourInDisplaySchedule(hour) {
@@ -215,22 +219,22 @@ function populateSoundSelect(selectEl, currentSpec) {
     selectEl.replaceChildren();
 
     const baseGroup = document.createElement("optgroup");
-    baseGroup.label = "Base";
+    baseGroup.label = t("alarms.sound_group_base");
     const optDefault = document.createElement("option");
     optDefault.value = "default:";
-    optDefault.textContent = "Standard (patterns.py)";
+    optDefault.textContent = t("settings.sound_opt_default");
     const optSilent = document.createElement("option");
     optSilent.value = "silent:";
-    optSilent.textContent = "Silenzioso";
+    optSilent.textContent = t("settings.sound_spec_silent");
     baseGroup.append(optDefault, optSilent);
     selectEl.append(baseGroup);
 
     const patGroup = document.createElement("optgroup");
-    patGroup.label = "Patterns (.txt)";
+    patGroup.label = t("alarms.sound_group_patterns");
     if (availablePatterns.length === 0) {
         const emptyPat = document.createElement("option");
         emptyPat.disabled = true;
-        emptyPat.textContent = "Nessun pattern valido";
+        emptyPat.textContent = t("alarms.sound_no_patterns");
         patGroup.append(emptyPat);
     } else {
         availablePatterns.forEach((pat) => {
@@ -243,11 +247,11 @@ function populateSoundSelect(selectEl, currentSpec) {
     selectEl.append(patGroup);
 
     const midiGroup = document.createElement("optgroup");
-    midiGroup.label = "MIDI (BT con fallback base)";
+    midiGroup.label = t("alarms.sound_group_midi");
     if (availableMidis.length === 0) {
         const emptyMidi = document.createElement("option");
         emptyMidi.disabled = true;
-        emptyMidi.textContent = "Nessun file MIDI";
+        emptyMidi.textContent = t("alarms.sound_no_midis");
         midiGroup.append(emptyMidi);
     } else {
         availableMidis.forEach((midi) => {
@@ -264,7 +268,7 @@ function populateSoundSelect(selectEl, currentSpec) {
     if (!hasOption && currentSpec && (currentSpec.type === "pattern" || currentSpec.type === "midi")) {
         const missingOpt = document.createElement("option");
         missingOpt.value = wanted;
-        missingOpt.textContent = `[Non trovato/invalido] ${currentSpec.path}`;
+        missingOpt.textContent = t("settings.sound_opt_missing", { path: currentSpec.path });
         selectEl.append(missingOpt);
     }
     selectEl.value = wanted;
@@ -278,7 +282,8 @@ function renderHoursGrid() {
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "adv-hour-chip";
-        chip.textContent = String(hour).padStart(2, "0");
+        const hh = String(hour).padStart(2, "0");
+        chip.textContent = hh;
 
         if (override) {
             if (override.type === "silent") {
@@ -286,14 +291,14 @@ function renderHoursGrid() {
             } else {
                 chip.classList.add("has-override");
             }
-            chip.title = `${String(hour).padStart(2, "0")}:00 → ${describeSpec(override)}`;
+            chip.title = `${hh}:00 → ${describeSpec(override)}`;
         } else {
-            chip.title = `${String(hour).padStart(2, "0")}:00 → suono predefinito`;
+            chip.title = t("settings.hour_chip_default", { hour: hh });
         }
 
         if (!hourInDisplaySchedule(hour)) {
             chip.classList.add("off-schedule");
-            chip.title += " (display spento in quest'ora)";
+            chip.title += t("settings.hour_chip_off_schedule");
         }
 
         chip.addEventListener("click", () => openOverrideModal(hour));
@@ -308,7 +313,7 @@ function renderOverridesList() {
     if (keys.length === 0) {
         const empty = document.createElement("p");
         empty.className = "adv-empty";
-        empty.textContent = "Nessuna eccezione configurata: tutte le ore attive usano il segnale orario predefinito.";
+        empty.textContent = t("settings.overrides_empty");
         overridesList.append(empty);
         return;
     }
@@ -330,7 +335,7 @@ function renderOverridesList() {
         if (!hourInDisplaySchedule(hour)) {
             const tag = document.createElement("span");
             tag.className = "adv-override-tag";
-            tag.textContent = "Fuori fascia display";
+            tag.textContent = t("settings.override_off_schedule_tag");
             desc.append(tag);
         }
 
@@ -340,18 +345,18 @@ function renderOverridesList() {
         const editBtn = document.createElement("button");
         editBtn.type = "button";
         editBtn.className = "adv-btn";
-        editBtn.textContent = "Modifica";
+        editBtn.textContent = t("common.edit");
         editBtn.addEventListener("click", () => openOverrideModal(hour));
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "adv-btn danger";
-        delBtn.textContent = "Rimuovi";
+        delBtn.textContent = t("common.remove");
         delBtn.addEventListener("click", () => {
             delete currentSounds.hourly_overrides[key];
             renderHoursGrid();
             renderOverridesList();
-            setStatus(soundsStatus, "Modifiche non ancora salvate.");
+            setStatus(soundsStatus, t("common.unsaved_changes"));
         });
 
         actions.append(editBtn, delBtn);
@@ -366,7 +371,7 @@ function openOverrideModal(hour = null) {
     for (let h = 0; h < 24; h++) {
         const opt = document.createElement("option");
         opt.value = String(h);
-        const suffix = currentSounds.hourly_overrides[String(h)] ? " (eccezione)" : "";
+        const suffix = currentSounds.hourly_overrides[String(h)] ? t("settings.override_hour_suffix") : "";
         opt.textContent = `${String(h).padStart(2, "0")}:00${suffix}`;
         overrideHour.append(opt);
     }
@@ -374,7 +379,9 @@ function openOverrideModal(hour = null) {
     const selectedHour = hour !== null ? hour : 19;
     overrideHour.value = String(selectedHour);
     const existing = currentSounds.hourly_overrides[String(selectedHour)];
-    overrideTitle.textContent = existing ? `Modifica eccezione ${String(selectedHour).padStart(2, "0")}:00` : "Nuova eccezione oraria";
+    overrideTitle.textContent = existing
+        ? t("settings.override_modal_edit", { hour: String(selectedHour).padStart(2, "0") })
+        : t("settings.override_modal_new");
     populateSoundSelect(overrideSound, existing || { type: "default" });
     overrideRemove.hidden = !existing;
     updateOverrideScheduleNote();
@@ -384,9 +391,9 @@ function openOverrideModal(hour = null) {
 function updateOverrideScheduleNote() {
     const h = Number(overrideHour.value);
     if (hourInDisplaySchedule(h)) {
-        overrideScheduleNote.textContent = "In base alla programmazione attuale il display è acceso a quest'ora.";
+        overrideScheduleNote.textContent = t("settings.override_note_on");
     } else {
-        overrideScheduleNote.textContent = "Attenzione: a quest'ora il display è spento secondo la programmazione attuale, quindi il suono non verrà riprodotto.";
+        overrideScheduleNote.textContent = t("settings.override_note_off");
     }
 }
 
@@ -397,7 +404,7 @@ function closeOverrideModal() {
 async function testSpec(spec, eventName, statusEl) {
     try {
         const result = await postJson("/api/sounds/test", { spec, event: eventName });
-        setStatus(statusEl, result.message || "Prova avviata.", "ok");
+        setStatus(statusEl, result.message || t("settings.test_started"), "ok");
         await refreshPlaybackStatus();
     } catch (error) {
         setStatus(statusEl, error.message, "error");
@@ -416,7 +423,7 @@ async function loadSoundsSettings() {
         if (Array.isArray(data.warnings) && data.warnings.length > 0) {
             fileWarningsBox.replaceChildren();
             const title = document.createElement("strong");
-            title.textContent = "Attenzione: alcuni suoni configurati non sono validi";
+            title.textContent = t("settings.file_warnings_title");
             fileWarningsBox.append(title);
             data.warnings.forEach((msg) => {
                 const line = document.createElement("span");
@@ -450,12 +457,12 @@ async function saveSoundsSettings() {
     };
 
     soundsSave.disabled = true;
-    setStatus(soundsStatus, "Salvataggio in corso...");
+    setStatus(soundsStatus, t("common.saving"));
     try {
         const result = await postJson("/api/sounds/settings", payload);
         currentSounds = result.sounds;
         await loadSoundsSettings();
-        setStatus(soundsStatus, "Suoni e orari salvati e attivi immediatamente.", "ok");
+        setStatus(soundsStatus, t("settings.sounds_saved"), "ok");
     } catch (error) {
         setStatus(soundsStatus, error.message, "error");
     } finally {
@@ -510,26 +517,26 @@ async function loadKumaSettings() {
         if (data.error) {
             setStatus(kumaStatus, data.error, "error");
         } else if (data.enabled && data.configured) {
-            setStatus(kumaStatus, "Monitoraggio attivo.", "ok");
+            setStatus(kumaStatus, t("settings.kuma_status_active"), "ok");
         } else if (data.enabled && !data.configured) {
-            setStatus(kumaStatus, "Inserisci l'URL della status page e salva.");
+            setStatus(kumaStatus, t("settings.kuma_status_need_url"));
         } else {
-            setStatus(kumaStatus, "Monitoraggio disabilitato.");
+            setStatus(kumaStatus, t("settings.kuma_status_disabled"));
         }
     } catch (error) {
-        setStatus(kumaStatus, "Impossibile caricare la configurazione Uptime Kuma", "error");
+        setStatus(kumaStatus, t("settings.kuma_load_error"), "error");
     }
 }
 
 async function saveKumaSettings(enabled) {
     const status_page_url = kumaStatusUrl.value.trim();
     if (enabled && !status_page_url) {
-        setStatus(kumaStatus, "Inserisci l'URL della status page pubblica di Uptime Kuma.", "error");
+        setStatus(kumaStatus, t("settings.kuma_url_required"), "error");
         return;
     }
     kumaSave.disabled = true;
     kumaDisable.disabled = true;
-    setStatus(kumaStatus, "Salvataggio...");
+    setStatus(kumaStatus, t("common.saving"));
     try {
         const result = await postJson(kumaApi, { enabled, status_page_url });
         const data = result.uptime_kuma || {};
@@ -538,9 +545,9 @@ async function saveKumaSettings(enabled) {
         kumaStatusUrl.value = data.status_page_url || "";
         updateKumaPreview();
         if (data.enabled && data.configured) {
-            setStatus(kumaStatus, "Configurazione Uptime Kuma salvata e attiva.", "ok");
+            setStatus(kumaStatus, t("settings.kuma_saved"), "ok");
         } else {
-            setStatus(kumaStatus, "Monitoraggio Uptime Kuma disabilitato.", "ok");
+            setStatus(kumaStatus, t("settings.kuma_disabled"), "ok");
         }
     } catch (error) {
         setStatus(kumaStatus, error.message, "error");
@@ -569,9 +576,9 @@ async function loadAudioSettings() {
         audioVolume.value = String(Math.round((audio.volume ?? 0.35) * 100));
         audioMidiGain.value = String(Math.round((audio.midi_gain ?? 0.8) * 100));
         updateAudioSliderLabels();
-        setStatus(audioStatus, audio.enabled ? "Audio attivo." : "Sistema audio disabilitato.");
+        setStatus(audioStatus, audio.enabled ? t("settings.audio_status_active") : t("settings.audio_status_disabled"));
     } catch (error) {
-        setStatus(audioStatus, "Impossibile caricare le impostazioni audio", "error");
+        setStatus(audioStatus, t("settings.audio_load_error"), "error");
     }
 }
 
@@ -587,10 +594,10 @@ async function saveAudioSettings() {
     };
 
     audioSave.disabled = true;
-    setStatus(audioStatus, "Salvataggio...");
+    setStatus(audioStatus, t("common.saving"));
     try {
         await postJson(audioApi, payload);
-        setStatus(audioStatus, "Impostazioni audio salvate e attive immediatamente.", "ok");
+        setStatus(audioStatus, t("settings.audio_saved"), "ok");
         await Promise.allSettled([loadSoundsSettings(), loadBluetoothStatus()]);
     } catch (error) {
         setStatus(audioStatus, error.message, "error");
@@ -625,25 +632,29 @@ function renderBluetoothStatus(data) {
     const paired = Array.isArray(data.paired_devices) ? data.paired_devices : [];
 
     if (!controller.available) {
-        btSummary.textContent = "Adattatore Bluetooth non rilevato su questo sistema (verrà usato il buzzer GPIO18).";
+        btSummary.textContent = t("settings.bt_no_adapter");
     } else if (data.output_mode === "buzzer") {
         btSummary.textContent = selected
-            ? `Modalità Solo buzzer attiva. Speaker salvato: ${selected.name} (${selected.mac}).`
-            : "Modalità Solo buzzer attiva (nessuno speaker Bluetooth configurato).";
+            ? t("settings.bt_buzzer_only_saved", { name: selected.name, mac: selected.mac })
+            : t("settings.bt_buzzer_only_none");
     } else if (selected) {
         const stateLabel = selected.a2dp_ready
-            ? "Connesso · A2DP pronto"
-            : (selected.connected ? "Connesso" : "Non connesso (fallback su buzzer)");
-        btSummary.textContent = `Speaker attivo: ${selected.name} (${selected.mac}) · ${stateLabel}`;
+            ? t("settings.bt_state_a2dp")
+            : (selected.connected ? t("settings.bt_state_connected") : t("settings.bt_state_disconnected"));
+        btSummary.textContent = t("settings.bt_active_summary", {
+            name: selected.name,
+            mac: selected.mac,
+            state: stateLabel,
+        });
     } else {
-        btSummary.textContent = "Nessuno speaker Bluetooth selezionato. Avvia una scansione o sceglilo tra i dispositivi associati.";
+        btSummary.textContent = t("settings.bt_none_selected");
     }
 
     btPairedList.replaceChildren();
     if (!controller.available) {
         const empty = document.createElement("p");
         empty.className = "adv-empty";
-        empty.textContent = "Bluetooth non disponibile.";
+        empty.textContent = t("settings.bt_unavailable");
         btPairedList.append(empty);
         return;
     }
@@ -651,7 +662,7 @@ function renderBluetoothStatus(data) {
     if (paired.length === 0) {
         const empty = document.createElement("p");
         empty.className = "adv-empty";
-        empty.textContent = "Nessun dispositivo Bluetooth associato.";
+        empty.textContent = t("settings.bt_no_paired");
         btPairedList.append(empty);
         return;
     }
@@ -674,18 +685,18 @@ function renderBluetoothStatus(data) {
         macSpan.textContent = dev.mac;
         meta.append(macSpan);
 
-        if (dev.selected) meta.append(createBadge("Speaker attivo", "is-primary"));
+        if (dev.selected) meta.append(createBadge(t("settings.bt_badge_active"), "is-primary"));
         if (dev.is_audio) {
-            meta.append(createBadge("Audio"));
+            meta.append(createBadge(t("settings.bt_badge_audio")));
         } else {
-            meta.append(createBadge("Altro"));
+            meta.append(createBadge(t("settings.bt_badge_other")));
         }
         if (dev.a2dp_ready) {
-            meta.append(createBadge("A2DP pronto", "is-good"));
+            meta.append(createBadge(t("settings.bt_badge_a2dp"), "is-good"));
         } else if (dev.connected) {
-            meta.append(createBadge("Connesso", "is-good"));
+            meta.append(createBadge(t("settings.bt_badge_connected"), "is-good"));
         } else {
-            meta.append(createBadge("Disconnesso"));
+            meta.append(createBadge(t("settings.bt_badge_disconnected")));
         }
 
         info.append(nameEl, meta);
@@ -697,8 +708,8 @@ function renderBluetoothStatus(data) {
             const selectBtn = document.createElement("button");
             selectBtn.type = "button";
             selectBtn.className = "adv-btn primary";
-            selectBtn.textContent = "Usa come speaker";
-            selectBtn.addEventListener("click", () => runBluetoothAction("select", dev.mac, `Selezione di ${dev.name}...`));
+            selectBtn.textContent = t("settings.bt_btn_select");
+            selectBtn.addEventListener("click", () => runBluetoothAction("select", dev.mac, t("settings.bt_selecting", { name: dev.name })));
             actions.append(selectBtn);
         }
 
@@ -706,24 +717,24 @@ function renderBluetoothStatus(data) {
         connBtn.type = "button";
         connBtn.className = "adv-btn";
         if (dev.connected) {
-            connBtn.textContent = "Disconnetti";
-            connBtn.addEventListener("click", () => runBluetoothAction("disconnect", dev.mac, `Disconnessione di ${dev.name}...`));
+            connBtn.textContent = t("settings.bt_btn_disconnect");
+            connBtn.addEventListener("click", () => runBluetoothAction("disconnect", dev.mac, t("settings.bt_disconnecting", { name: dev.name })));
         } else {
-            connBtn.textContent = "Connetti";
-            connBtn.addEventListener("click", () => runBluetoothAction("connect", dev.mac, `Connessione a ${dev.name}...`));
+            connBtn.textContent = t("settings.bt_btn_connect");
+            connBtn.addEventListener("click", () => runBluetoothAction("connect", dev.mac, t("settings.bt_connecting", { name: dev.name })));
         }
         actions.append(connBtn);
 
         const rmBtn = document.createElement("button");
         rmBtn.type = "button";
         rmBtn.className = "adv-btn danger";
-        rmBtn.textContent = "Rimuovi";
+        rmBtn.textContent = t("common.remove");
         rmBtn.addEventListener("click", () => {
-            const extra = dev.is_audio ? "" : "\nAttenzione: non sembra uno speaker audio (potrebbe essere un mouse o una tastiera).";
-            if (!window.confirm(`Rimuovere l'associazione Bluetooth con "${dev.name}" (${dev.mac})?${extra}`)) {
+            const extra = dev.is_audio ? "" : t("settings.bt_remove_non_audio_warn");
+            if (!window.confirm(t("settings.bt_remove_confirm", { name: dev.name, mac: dev.mac, extra }))) {
                 return;
             }
-            runBluetoothAction("remove", dev.mac, `Rimozione di ${dev.name}...`);
+            runBluetoothAction("remove", dev.mac, t("settings.bt_removing", { name: dev.name }));
         });
         actions.append(rmBtn);
 
@@ -738,7 +749,7 @@ function renderBluetoothScanResults(devices) {
     if (candidates.length === 0) {
         const empty = document.createElement("p");
         empty.className = "adv-empty";
-        empty.textContent = "Nessun nuovo dispositivo Bluetooth trovato. Assicurati che lo speaker sia acceso e in modalità pairing.";
+        empty.textContent = t("settings.bt_scan_empty");
         btScanList.append(empty);
         btScanList.hidden = false;
         return;
@@ -760,7 +771,7 @@ function renderBluetoothScanResults(devices) {
         const macSpan = document.createElement("span");
         macSpan.textContent = dev.mac;
         meta.append(macSpan);
-        if (dev.is_audio) meta.append(createBadge("Audio", "is-primary"));
+        if (dev.is_audio) meta.append(createBadge(t("settings.bt_badge_audio"), "is-primary"));
 
         info.append(nameEl, meta);
 
@@ -769,8 +780,8 @@ function renderBluetoothScanResults(devices) {
         const pairBtn = document.createElement("button");
         pairBtn.type = "button";
         pairBtn.className = "adv-btn primary";
-        pairBtn.textContent = "Associa e usa";
-        pairBtn.addEventListener("click", () => runBluetoothAction("pair", dev.mac, `Associazione con ${dev.name || dev.mac}...`));
+        pairBtn.textContent = t("settings.bt_btn_pair");
+        pairBtn.addEventListener("click", () => runBluetoothAction("pair", dev.mac, t("settings.bt_pairing", { name: dev.name || dev.mac })));
         actions.append(pairBtn);
 
         row.append(info, actions);
@@ -784,7 +795,7 @@ async function loadBluetoothStatus() {
         const data = await apiRequest(`${bluetoothApi}/status`);
         renderBluetoothStatus(data);
     } catch (error) {
-        btSummary.textContent = "Impossibile leggere lo stato Bluetooth.";
+        btSummary.textContent = t("settings.bt_load_error");
         setStatus(btStatus, error.message, "error");
     }
 }
@@ -792,11 +803,11 @@ async function loadBluetoothStatus() {
 async function runBluetoothScan() {
     if (btBusy) return;
     setBluetoothBusy(true);
-    setStatus(btStatus, "Scansione Bluetooth in corso (10 secondi)...");
+    setStatus(btStatus, t("settings.bt_scanning"));
     try {
         const data = await postJson(`${bluetoothApi}/scan`, { duration: 10 });
         renderBluetoothScanResults(data.devices || []);
-        setStatus(btStatus, "Scansione completata.", "ok");
+        setStatus(btStatus, t("settings.bt_scan_done"), "ok");
     } catch (error) {
         setStatus(btStatus, error.message, "error");
     } finally {
@@ -815,7 +826,7 @@ async function runBluetoothAction(action, mac, progressText) {
             btScanList.hidden = true;
             btScanList.replaceChildren();
         }
-        setStatus(btStatus, data.message || "Operazione completata.", "ok");
+        setStatus(btStatus, data.message || t("common.operation_completed"), "ok");
         await Promise.allSettled([loadAudioSettings(), loadSoundsSettings()]);
     } catch (error) {
         setStatus(btStatus, error.message, "error");
@@ -845,7 +856,7 @@ async function loadScreensaverSettings() {
         if (!Array.from(ssTimeout.options).some((opt) => opt.value === timeoutVal)) {
             const customOpt = document.createElement("option");
             customOpt.value = timeoutVal;
-            customOpt.textContent = `${timeoutVal} minuti`;
+            customOpt.textContent = t("settings.ss_min_n", { minutes: timeoutVal });
             ssTimeout.append(customOpt);
         }
         ssTimeout.value = timeoutVal;
@@ -855,18 +866,18 @@ async function loadScreensaverSettings() {
         setStatus(
             ssStatus,
             ss.enabled
-                ? `Salvaschermo attivo (${timeoutVal} min di inattività).`
-                : "Salvaschermo disabilitato."
+                ? t("settings.ss_status_active", { minutes: timeoutVal })
+                : t("settings.ss_status_disabled")
         );
     } catch {
-        setStatus(ssStatus, "Impossibile caricare le impostazioni del salvaschermo", "error");
+        setStatus(ssStatus, t("settings.ss_load_error"), "error");
     }
 }
 
 async function saveScreensaverSettings() {
     const payload = currentScreensaverPayload();
     ssSave.disabled = true;
-    setStatus(ssStatus, "Salvataggio...");
+    setStatus(ssStatus, t("common.saving"));
     try {
         const result = await postJson(screensaverApi, payload);
         const saved = result.screensaver || payload;
@@ -881,8 +892,8 @@ async function saveScreensaverSettings() {
         setStatus(
             ssStatus,
             saved.enabled
-                ? `Salvaschermo salvato e attivo (${saved.timeout_minutes} min).`
-                : "Salvaschermo disabilitato.",
+                ? t("settings.ss_status_saved", { minutes: saved.timeout_minutes })
+                : t("settings.ss_status_disabled"),
             "ok"
         );
     } catch (error) {
@@ -911,16 +922,16 @@ let savedWeatherEnabled = false;
 
 function renderSelectedWeatherBox(sun = null) {
     if (!selectedWeatherLocation || !selectedWeatherLocation.name) {
-        weatherSelectedBox.textContent = "Nessuna località selezionata. Cerca la tua città qui sopra (es. Milano o Roma).";
+        weatherSelectedBox.textContent = t("settings.weather_none_selected_hint");
         weatherDisable.disabled = !savedWeatherEnabled;
         return;
     }
     const label = selectedWeatherLocation.label || selectedWeatherLocation.name;
     const coords = `${Number(selectedWeatherLocation.latitude).toFixed(4)}, ${Number(selectedWeatherLocation.longitude).toFixed(4)}`;
     const sunPart = sun && sun.sunrise_hm && sun.sunset_hm
-        ? ` · Alba ${sun.sunrise_hm} · Tramonto ${sun.sunset_hm}`
+        ? t("settings.weather_sun_part", { sunrise: sun.sunrise_hm, sunset: sun.sunset_hm })
         : "";
-    weatherSelectedBox.textContent = `Località selezionata: ${label} (${coords})${sunPart}`;
+    weatherSelectedBox.textContent = t("settings.weather_selected_box", { label, coords, sun: sunPart });
     weatherDisable.disabled = !savedWeatherEnabled;
 }
 
@@ -944,25 +955,25 @@ async function loadWeatherSettings() {
         }
         renderSelectedWeatherBox(data.sun || null);
         if (w.enabled && w.configured) {
-            setStatus(weatherStatus, "Meteo locale attivo.", "ok");
+            setStatus(weatherStatus, t("settings.weather_status_active"), "ok");
         } else if (w.has_location) {
-            setStatus(weatherStatus, "Meteo locale disabilitato (località conservata per il tema Alba–Tramonto).");
+            setStatus(weatherStatus, t("settings.weather_status_disabled_kept"));
         } else {
-            setStatus(weatherStatus, "Meteo locale non configurato.");
+            setStatus(weatherStatus, t("settings.weather_status_unconfigured"));
         }
     } catch {
-        setStatus(weatherStatus, "Impossibile caricare la configurazione Meteo", "error");
+        setStatus(weatherStatus, t("settings.weather_load_error"), "error");
     }
 }
 
 async function searchWeatherLocations() {
     const query = weatherSearchInput.value.trim();
     if (query.length < 2) {
-        setStatus(weatherStatus, "Inserisci almeno 2 caratteri per cercare una località.", "error");
+        setStatus(weatherStatus, t("settings.weather_search_min"), "error");
         return;
     }
     weatherSearchBtn.disabled = true;
-    setStatus(weatherStatus, `Ricerca "${query}" in corso...`);
+    setStatus(weatherStatus, t("settings.weather_searching", { query }));
     try {
         const data = await apiRequest(`${weatherApi}/search?q=${encodeURIComponent(query)}`);
         const results = Array.isArray(data.results) ? data.results : [];
@@ -971,10 +982,10 @@ async function searchWeatherLocations() {
         if (results.length === 0) {
             const empty = document.createElement("p");
             empty.className = "adv-empty";
-            empty.textContent = "Nessuna località trovata. Prova con il nome della città in italiano o inglese.";
+            empty.textContent = t("settings.weather_no_results");
             weatherSearchResults.append(empty);
             weatherSearchResults.hidden = false;
-            setStatus(weatherStatus, "Nessun risultato trovato.");
+            setStatus(weatherStatus, t("settings.weather_no_results_status"));
             return;
         }
 
@@ -996,13 +1007,13 @@ async function searchWeatherLocations() {
                 weatherSearchResults.hidden = true;
                 weatherSearchResults.replaceChildren();
                 renderSelectedWeatherBox(null);
-                setStatus(weatherStatus, "Località selezionata: premi Salva Meteo per applicare.");
+                setStatus(weatherStatus, t("settings.weather_selected_prompt"));
             });
             weatherSearchResults.append(btn);
         });
 
         weatherSearchResults.hidden = false;
-        setStatus(weatherStatus, `Trovate ${results.length} località: seleziona quella desiderata.`, "ok");
+        setStatus(weatherStatus, t("settings.weather_found_count", { count: results.length }), "ok");
     } catch (error) {
         setStatus(weatherStatus, error.message, "error");
     } finally {
@@ -1012,7 +1023,7 @@ async function searchWeatherLocations() {
 
 async function saveWeatherSettings(enabled) {
     if (enabled && (!selectedWeatherLocation || !selectedWeatherLocation.name)) {
-        setStatus(weatherStatus, "Cerca e seleziona prima una località.", "error");
+        setStatus(weatherStatus, t("settings.weather_select_first"), "error");
         return;
     }
     const payload = {
@@ -1027,7 +1038,7 @@ async function saveWeatherSettings(enabled) {
 
     weatherSave.disabled = true;
     weatherDisable.disabled = true;
-    setStatus(weatherStatus, "Salvataggio...");
+    setStatus(weatherStatus, t("common.saving"));
     try {
         const result = await postJson(`${weatherApi}/settings`, payload);
         const w = result.weather || {};
@@ -1038,9 +1049,9 @@ async function saveWeatherSettings(enabled) {
             applyThemeInfo(result.theme);
         }
         if (w.enabled && w.configured) {
-            setStatus(weatherStatus, "Meteo locale salvato e attivo.", "ok");
+            setStatus(weatherStatus, t("settings.weather_saved"), "ok");
         } else {
-            setStatus(weatherStatus, "Meteo locale disabilitato.", "ok");
+            setStatus(weatherStatus, t("settings.weather_disabled"), "ok");
         }
     } catch (error) {
         setStatus(weatherStatus, error.message, "error");
@@ -1062,14 +1073,14 @@ function applyThemeInfo(info) {
     localStorage.setItem("wallclock-theme-mode", mode);
 
     if (mode === "auto" && info.sun) {
-        const phase = effective === "light" ? "Giorno (tema chiaro)" : "Notte (tema scuro)";
+        const phase = effective === "light" ? t("settings.theme_phase_day") : t("settings.theme_phase_night");
         const times = info.sun.sunrise_hm && info.sun.sunset_hm
-            ? `Alba ${info.sun.sunrise_hm} · Tramonto ${info.sun.sunset_hm}`
+            ? t("settings.theme_sun_times", { sunrise: info.sun.sunrise_hm, sunset: info.sun.sunset_hm })
             : "";
         const sourceNote = info.sun.configured
             ? times
-            : `${times} (fascia predefinita: seleziona una località nella sezione Meteo per alba/tramonto esatti)`;
-        themeSunNote.textContent = `Tema automatico attivo · ${phase} · ${sourceNote}`;
+            : t("settings.theme_sun_fallback", { times });
+        themeSunNote.textContent = t("settings.theme_auto_active", { phase, source: sourceNote });
         themeSunNote.hidden = false;
     } else {
         themeSunNote.hidden = true;
@@ -1108,7 +1119,7 @@ async function loadBrightness() {
         brightnessSlider.value = data.brightness;
         brightnessValue.textContent = `${Math.round(data.brightness / data.maximum * 100)}%`;
     } catch {
-        brightnessValue.textContent = "Non disponibile";
+        brightnessValue.textContent = t("common.unavailable");
     }
 }
 
@@ -1125,7 +1136,7 @@ async function loadDisplaySettings() {
         displayOffTime.value = data.off_time || "22:00";
         updateDisplayModeUI();
     } catch {
-        setStatus(displayStatus, "Impossibile caricare le impostazioni", "error");
+        setStatus(displayStatus, t("settings.display_load_error"), "error");
     }
 }
 
@@ -1146,16 +1157,44 @@ async function updateTimestamp() {
         if (!response.ok) throw new Error();
         const data = await response.json();
         updatedAt.textContent = data.updated_at
-            ? `Aggiornato alle ${new Date(data.updated_at).toLocaleTimeString("it-IT")}`
-            : "Dati aggiornati";
+            ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+            : t("common.data_updated");
     } catch {
-        updatedAt.textContent = "Errore aggiornamento";
+        updatedAt.textContent = t("common.update_error");
     }
 }
 
 // Event listener
 themeModeSelect.value = localStorage.getItem("wallclock-theme-mode") || document.documentElement.dataset.theme;
 clockSizeSelect.value = localStorage.getItem("wallclock-clock-size") || "large";
+
+if (languageSelect && i18n) {
+    i18n.populateLanguageSelect(languageSelect);
+    languageSelect.addEventListener("change", async (event) => {
+        const code = event.target.value;
+        try {
+            await i18n.setLanguage(code);
+            setStatus(displayStatus, t("settings.language_saved"), "ok");
+        } catch (error) {
+            languageSelect.value = i18n.code;
+            setStatus(displayStatus, error.message, "error");
+        }
+    });
+}
+
+window.addEventListener("wallclock-language-changed", () => {
+    if (languageSelect && i18n) languageSelect.value = i18n.code;
+    Promise.allSettled([
+        loadThemeSettings(),
+        loadScreensaverSettings(),
+        loadWeatherSettings(),
+        loadKumaSettings(),
+        loadAudioSettings(),
+        loadBluetoothStatus(),
+        loadSoundsSettings(),
+        updateTimestamp(),
+    ]);
+});
 
 themeModeSelect.addEventListener("change", async (event) => {
     const mode = event.target.value;
@@ -1175,13 +1214,13 @@ weatherSearchInput.addEventListener("keydown", (event) => {
     }
 });
 weatherEnabled.addEventListener("change", () => {
-    setStatus(weatherStatus, "Modifiche non ancora salvate.");
+    setStatus(weatherStatus, t("common.unsaved_changes"));
 });
 weatherSave.addEventListener("click", () => saveWeatherSettings(weatherEnabled.checked));
 weatherDisable.addEventListener("click", () => saveWeatherSettings(false));
 
 [ssEnabled, ssTimeout, ssShowSeconds, ssShowDate, ssShowWeather].forEach((el) => {
-    el.addEventListener("change", () => setStatus(ssStatus, "Modifiche non ancora salvate."));
+    el.addEventListener("change", () => setStatus(ssStatus, t("common.unsaved_changes")));
 });
 ssSave.addEventListener("click", saveScreensaverSettings);
 ssPreview.addEventListener("click", previewScreensaver);
@@ -1202,7 +1241,7 @@ brightnessSlider.addEventListener("change", async (event) => {
         const maximum = data.maximum || Number(brightnessSlider.max) || 255;
         brightnessValue.textContent = `${Math.round(data.brightness / maximum * 100)}%`;
     } catch {
-        brightnessValue.textContent = "Errore";
+        brightnessValue.textContent = t("common.error");
     }
 });
 
@@ -1211,22 +1250,22 @@ displaySchedule.addEventListener("change", updateDisplayModeUI);
 
 kumaEnabled.addEventListener("change", () => {
     updateKumaPreview();
-    setStatus(kumaStatus, "Modifiche non ancora salvate.");
+    setStatus(kumaStatus, t("common.unsaved_changes"));
 });
 kumaStatusUrl.addEventListener("input", () => {
     updateKumaPreview();
-    setStatus(kumaStatus, "Modifiche non ancora salvate.");
+    setStatus(kumaStatus, t("common.unsaved_changes"));
 });
 kumaSave.addEventListener("click", () => saveKumaSettings(kumaEnabled.checked));
 kumaDisable.addEventListener("click", () => saveKumaSettings(false));
 
 [audioEnabled, audioHourly, audioPending, audioDown, audioOutputMode].forEach((el) => {
-    el.addEventListener("change", () => setStatus(audioStatus, "Modifiche non ancora salvate."));
+    el.addEventListener("change", () => setStatus(audioStatus, t("common.unsaved_changes")));
 });
 [audioVolume, audioMidiGain].forEach((el) => {
     el.addEventListener("input", () => {
         updateAudioSliderLabels();
-        setStatus(audioStatus, "Modifiche non ancora salvate.");
+        setStatus(audioStatus, t("common.unsaved_changes"));
     });
 });
 audioSave.addEventListener("click", saveAudioSettings);
@@ -1234,10 +1273,10 @@ audioSave.addEventListener("click", saveAudioSettings);
 btRefresh.addEventListener("click", async () => {
     if (btBusy) return;
     setBluetoothBusy(true);
-    setStatus(btStatus, "Aggiornamento stato...");
+    setStatus(btStatus, t("settings.bt_refreshing"));
     try {
         await loadBluetoothStatus();
-        setStatus(btStatus, "Stato aggiornato.", "ok");
+        setStatus(btStatus, t("settings.bt_refreshed"), "ok");
     } finally {
         setBluetoothBusy(false);
     }
@@ -1249,15 +1288,15 @@ displaySave.addEventListener("click", async () => {
     const on_time = displayOnTime.value;
     const off_time = displayOffTime.value;
     if (mode === "schedule" && (!on_time || !off_time || on_time === off_time)) {
-        setStatus(displayStatus, "Inserisci due orari diversi", "error");
+        setStatus(displayStatus, t("settings.display_diff_times"), "error");
         return;
     }
     displaySave.disabled = true;
-    setStatus(displayStatus, "Salvataggio...");
+    setStatus(displayStatus, t("common.saving"));
     try {
         const result = await postJson(displayApi, { mode, on_time, off_time });
         currentDisplay = result.display;
-        setStatus(displayStatus, "Programmazione salvata.", "ok");
+        setStatus(displayStatus, t("settings.display_saved"), "ok");
         renderHoursGrid();
         renderOverridesList();
     } catch (error) {
@@ -1276,7 +1315,7 @@ document.querySelectorAll("[data-test-event]").forEach((button) => {
 
 Object.values(defaultSelects).forEach((selectEl) => {
     selectEl.addEventListener("change", () => {
-        setStatus(soundsStatus, "Modifiche non ancora salvate.");
+        setStatus(soundsStatus, t("common.unsaved_changes"));
     });
 });
 
@@ -1295,7 +1334,7 @@ overrideRemove.addEventListener("click", () => {
     closeOverrideModal();
     renderHoursGrid();
     renderOverridesList();
-    setStatus(soundsStatus, "Modifiche non ancora salvate.");
+    setStatus(soundsStatus, t("common.unsaved_changes"));
 });
 overrideApply.addEventListener("click", () => {
     const key = overrideHour.value;
@@ -1308,7 +1347,7 @@ overrideApply.addEventListener("click", () => {
     closeOverrideModal();
     renderHoursGrid();
     renderOverridesList();
-    setStatus(soundsStatus, "Modifiche non ancora salvate.");
+    setStatus(soundsStatus, t("common.unsaved_changes"));
 });
 overrideModal.addEventListener("click", (event) => {
     if (event.target === overrideModal) {

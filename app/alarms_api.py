@@ -19,6 +19,7 @@ sys.path.insert(0, str(PROJECT_DIR))
 sys.path.insert(0, str(APP_DIR))
 
 from audio.manager_client import send_command
+import i18n
 import sounds_api
 
 SETTINGS_FILE = APP_DIR / "settings.json"
@@ -126,7 +127,7 @@ def _clean_sound_spec(spec, check_exists=True):
     if sound_type == "midi":
         path = sounds_api._safe_midi_path(spec.get("path", "")) if check_exists else str(spec.get("path", ""))
         return {"type": "midi", "path": path}
-    raise ValueError(f"Tipo suono non valido: '{sound_type}'.")
+    raise ValueError(i18n.t("errors.alarm_sound_type_invalid", type=sound_type))
 
 
 def _normalize_alarm_entry(entry):
@@ -226,17 +227,19 @@ def compute_next_alarm(alarms, now=None):
 
     delta_days = (best_dt.date() - current.date()).days
     if delta_days == 0:
-        day_label = "Oggi"
+        day_label = i18n.t("days.today")
     elif delta_days == 1:
-        day_label = "Domani"
+        day_label = i18n.t("days.tomorrow")
     else:
-        day_label = DAY_NAMES_SHORT[best_dt.weekday()]
+        day_label = i18n.t(f"days.short_{best_dt.weekday()}")
 
     return {
         "id": best_alarm["id"],
         "label": best_alarm["label"],
         "time": best_alarm["time"],
         "day_label": day_label,
+        "day_offset": delta_days,
+        "weekday": best_dt.weekday(),
         "iso": best_dt.isoformat(timespec="minutes"),
     }
 
@@ -289,24 +292,24 @@ def format_status_snapshot(include_options=False):
 
 def save_alarm(payload):
     if not isinstance(payload, dict):
-        raise ValueError("Payload JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
 
     time_val = str(payload.get("time") or "").strip()
     if not TIME_RE.fullmatch(time_val):
-        raise ValueError("Formato orario non valido (atteso HH:MM).")
+        raise ValueError(i18n.t("errors.alarm_time_invalid"))
 
-    label = str(payload.get("label") or "").strip()[:60] or "Sveglia"
+    label = str(payload.get("label") or "").strip()[:60] or i18n.t("ring_overlay.default_alarm")
     days_raw = payload.get("days", [])
     if not isinstance(days_raw, list):
-        raise ValueError("Elenco giorni non valido.")
+        raise ValueError(i18n.t("errors.alarm_days_invalid"))
     days = []
     for item in days_raw:
         try:
             day = int(item)
         except (TypeError, ValueError) as error:
-            raise ValueError("Giorno della settimana non valido.") from error
+            raise ValueError(i18n.t("errors.alarm_day_invalid")) from error
         if not (0 <= day <= 6):
-            raise ValueError("Giorno fuori intervallo (0-6).")
+            raise ValueError(i18n.t("errors.alarm_day_range"))
         if day not in days:
             days.append(day)
     days.sort()
@@ -314,9 +317,9 @@ def save_alarm(payload):
     try:
         snooze = int(payload.get("snooze_minutes", 5))
     except (TypeError, ValueError) as error:
-        raise ValueError("Durata snooze non valida.") from error
+        raise ValueError(i18n.t("errors.alarm_snooze_invalid")) from error
     if not (1 <= snooze <= 30):
-        raise ValueError("La durata snooze deve essere tra 1 e 30 minuti.")
+        raise ValueError(i18n.t("errors.alarm_snooze_range"))
 
     sound = _clean_sound_spec(payload.get("sound"), check_exists=True)
     enabled = bool(payload.get("enabled", True))
@@ -328,7 +331,7 @@ def save_alarm(payload):
 
         if existing_idx is None:
             if len(alarms) >= MAX_ALARMS:
-                raise ValueError(f"Limite massimo raggiunto ({MAX_ALARMS} sveglie).")
+                raise ValueError(i18n.t("errors.alarm_max_reached", max=MAX_ALARMS))
             alarm_id = uuid.uuid4().hex[:8]
             entry = {
                 "id": alarm_id,
@@ -366,7 +369,7 @@ def save_alarm(payload):
 def toggle_alarm(payload):
     alarm_id = str(payload.get("id") or "").strip()
     if not alarm_id:
-        raise ValueError("ID sveglia mancante.")
+        raise ValueError(i18n.t("errors.alarm_id_missing"))
     enabled = bool(payload.get("enabled", False))
 
     with state_lock():
@@ -378,7 +381,7 @@ def toggle_alarm(payload):
                 found = True
                 break
         if not found:
-            raise ValueError("Sveglia non trovata.")
+            raise ValueError(i18n.t("errors.alarm_not_found"))
         save_alarms(alarms)
 
         if not enabled:
@@ -393,13 +396,13 @@ def toggle_alarm(payload):
 def delete_alarm(payload):
     alarm_id = str(payload.get("id") or "").strip()
     if not alarm_id:
-        raise ValueError("ID sveglia mancante.")
+        raise ValueError(i18n.t("errors.alarm_id_missing"))
 
     with state_lock():
         alarms = load_alarms()
         new_alarms = [a for a in alarms if a["id"] != alarm_id]
         if len(new_alarms) == len(alarms):
-            raise ValueError("Sveglia non trovata.")
+            raise ValueError(i18n.t("errors.alarm_not_found"))
         save_alarms(new_alarms)
 
         state = load_runtime_state()
@@ -415,11 +418,11 @@ def start_timer(payload):
     try:
         duration = int(payload.get("duration_seconds", 0))
     except (TypeError, ValueError) as error:
-        raise ValueError("Durata timer non valida.") from error
+        raise ValueError(i18n.t("errors.timer_duration_invalid")) from error
     if not (1 <= duration <= 86400):
-        raise ValueError("La durata del timer deve essere tra 1 secondo e 24 ore.")
+        raise ValueError(i18n.t("errors.timer_duration_range"))
 
-    label = str(payload.get("label") or "").strip()[:60] or "Timer"
+    label = str(payload.get("label") or "").strip()[:60] or i18n.t("ring_overlay.default_timer")
     sound = _clean_sound_spec(payload.get("sound"), check_exists=True)
     now_epoch = time.time()
 
@@ -444,7 +447,7 @@ def pause_timer():
         state = load_runtime_state()
         timer = state["timer"]
         if timer.get("status") != "running":
-            raise ValueError("Nessun timer in esecuzione.")
+            raise ValueError(i18n.t("errors.timer_not_running"))
         rem = max(1, int(round(float(timer.get("end_epoch") or now_epoch) - now_epoch)))
         timer["status"] = "paused"
         timer["remaining_seconds"] = rem
@@ -460,7 +463,7 @@ def resume_timer():
         state = load_runtime_state()
         timer = state["timer"]
         if timer.get("status") != "paused":
-            raise ValueError("Nessun timer in pausa.")
+            raise ValueError(i18n.t("errors.timer_not_paused"))
         rem = max(1, int(timer.get("remaining_seconds") or 1))
         timer["status"] = "running"
         timer["end_epoch"] = now_epoch + rem
@@ -500,7 +503,7 @@ def snooze_ringing(payload=None):
         state = load_runtime_state()
         ringing = state.get("ringing")
         if not isinstance(ringing, dict):
-            raise ValueError("Nessuna sveglia o timer in riproduzione.")
+            raise ValueError(i18n.t("errors.ringing_none"))
 
         kind = ringing.get("kind", "alarm")
         if kind == "timer":
@@ -557,14 +560,14 @@ def read_json(handler):
     try:
         length = int(handler.headers.get("Content-Length", "0"))
     except (TypeError, ValueError) as error:
-        raise ValueError("Dimensione richiesta non valida.") from error
+        raise ValueError(i18n.t("errors.request_size_invalid")) from error
     if length == 0:
         return {}
     if length < 0 or length > MAX_JSON_SIZE:
-        raise ValueError("Dimensione richiesta non valida.")
+        raise ValueError(i18n.t("errors.request_size_invalid"))
     payload = json.loads(handler.rfile.read(length))
     if not isinstance(payload, dict):
-        raise ValueError("Formato JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
     return payload
 
 

@@ -3,6 +3,9 @@
 document.documentElement.dataset.theme =
     localStorage.getItem('wallclock-theme') === 'light' ? 'light' : 'dark';
 
+const i18n = window.WallClockI18n;
+const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
+
 const midiList = document.getElementById("midi-list");
 const midiBreadcrumb = document.getElementById("midi-breadcrumb");
 const midiMessage = document.getElementById("midi-message");
@@ -32,11 +35,11 @@ async function apiRequest(url, options = {}) {
     try {
         result = await response.json();
     } catch {
-        throw new Error("Risposta non valida dal server.");
+        throw new Error(t("errors.invalid_server_response"));
     }
 
     if (!response.ok || result.ok === false) {
-        throw new Error(result.error || `Errore HTTP ${response.status}`);
+        throw new Error(result.error || `HTTP ${response.status}`);
     }
 
     return result;
@@ -71,10 +74,10 @@ async function updateTimestamp() {
         const data = await response.json();
 
         updatedAt.textContent = data.updated_at
-            ? `Aggiornato alle ${new Date(data.updated_at).toLocaleTimeString("it-IT")}`
-            : "Dati aggiornati";
+            ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+            : t("common.data_updated");
     } catch (error) {
-        updatedAt.textContent = "Errore aggiornamento";
+        updatedAt.textContent = t("common.update_error");
     }
 }
 
@@ -108,7 +111,7 @@ function renderEntries(entries) {
     if (entries.length === 0) {
         const empty = document.createElement("p");
         empty.className = "midi-empty";
-        empty.textContent = "Questa cartella è vuota.";
+        empty.textContent = t("midi.empty_folder");
         midiList.append(empty);
         return;
     }
@@ -122,7 +125,7 @@ function renderEntries(entries) {
         name.textContent = entry.name;
 
         const type = document.createElement("div");
-        type.textContent = entry.type === "folder" ? "Cartella" : "File MIDI";
+        type.textContent = entry.type === "folder" ? t("midi.type_folder") : t("midi.type_file");
 
         const actions = document.createElement("div");
         actions.className = "midi-row-actions";
@@ -130,7 +133,7 @@ function renderEntries(entries) {
         if (entry.type === "folder") {
             const open = document.createElement("button");
             open.type = "button";
-            open.textContent = "APRI";
+            open.textContent = t("midi.btn_open");
             open.addEventListener("click", () => {
                 loadFolder(entry.path);
             });
@@ -138,7 +141,7 @@ function renderEntries(entries) {
             const remove = document.createElement("button");
             remove.type = "button";
             remove.className = "midi-delete";
-            remove.textContent = "ELIMINA";
+            remove.textContent = t("midi.btn_delete");
             remove.addEventListener("click", () => {
                 deleteFolder(entry.path, entry.name);
             });
@@ -147,7 +150,7 @@ function renderEntries(entries) {
         } else {
             const play = document.createElement("button");
             play.type = "button";
-            play.textContent = "PLAY";
+            play.textContent = t("midi.btn_play");
             play.addEventListener("click", () => {
                 playMidi(entry.path);
             });
@@ -155,7 +158,7 @@ function renderEntries(entries) {
             const remove = document.createElement("button");
             remove.type = "button";
             remove.className = "midi-delete";
-            remove.textContent = "ELIMINA";
+            remove.textContent = t("midi.btn_delete");
             remove.addEventListener("click", () => {
                 deleteMidi(entry.path, entry.name);
             });
@@ -173,7 +176,7 @@ async function loadFolder(folder = "") {
 
     const loading = document.createElement("p");
     loading.className = "midi-loading";
-    loading.textContent = "Caricamento raccolta MIDI...";
+    loading.textContent = t("midi.loading");
     midiList.append(loading);
 
     try {
@@ -192,14 +195,14 @@ async function loadFolder(folder = "") {
         message.textContent = error.message;
         midiList.append(message);
 
-        showMessage("Impossibile caricare la raccolta MIDI.", true);
+        showMessage(t("midi.load_error"), true);
     }
 }
 
 async function playMidi(filename) {
     try {
         const result = await postJson("/api/midi/play", { filename });
-        showMessage(result.message || "Riproduzione avviata.");
+        showMessage(result.message || t("midi.play_started"));
         await refreshPlaybackStatus();
     } catch (error) {
         showMessage(error.message, true);
@@ -208,13 +211,13 @@ async function playMidi(filename) {
 }
 
 async function deleteMidi(filename, name) {
-    if (!confirm(`Vuoi eliminare il file MIDI "${name}"?`)) {
+    if (!confirm(t("midi.delete_file_confirm", { name }))) {
         return;
     }
 
     try {
         await postJson("/api/midi/delete", { filename });
-        showMessage(`File "${name}" eliminato.`);
+        showMessage(t("midi.file_deleted", { name }));
         await loadFolder(currentFolder);
     } catch (error) {
         showMessage(error.message, true);
@@ -222,13 +225,13 @@ async function deleteMidi(filename, name) {
 }
 
 async function deleteFolder(folder, name) {
-    if (!confirm(`Vuoi eliminare la cartella "${name}"? La cartella deve essere vuota.`)) {
+    if (!confirm(t("midi.delete_folder_confirm", { name }))) {
         return;
     }
 
     try {
         await postJson("/api/midi/delete-folder", { folder });
-        showMessage(`Cartella "${name}" eliminata.`);
+        showMessage(t("midi.folder_deleted", { name }));
         await loadFolder(currentFolder);
     } catch (error) {
         showMessage(error.message, true);
@@ -236,14 +239,14 @@ async function deleteFolder(folder, name) {
 }
 
 async function createFolder() {
-    const name = prompt("Nome della nuova cartella:");
+    const name = prompt(t("midi.new_folder_prompt"));
 
     if (name === null) {
         return;
     }
 
     if (!name.trim()) {
-        showMessage("Il nome della cartella non può essere vuoto.", true);
+        showMessage(t("midi.folder_name_empty"), true);
         return;
     }
 
@@ -253,7 +256,7 @@ async function createFolder() {
             name: name.trim()
         });
 
-        showMessage(`Cartella "${name.trim()}" creata.`);
+        showMessage(t("midi.folder_created", { name: name.trim() }));
         await loadFolder(currentFolder);
     } catch (error) {
         showMessage(error.message, true);
@@ -300,10 +303,10 @@ async function uploadFiles(files) {
     await loadFolder(currentFolder);
 
     if (errors.length === 0) {
-        showMessage(`${uploaded} file MIDI caricati correttamente.`);
+        showMessage(t("midi.upload_ok", { count: uploaded }));
     } else {
         showMessage(
-            `${uploaded} file caricati; ${errors.length} errori: ${errors.join(" | ")}`,
+            t("midi.upload_partial", { uploaded, errors: errors.length, details: errors.join(" | ") }),
             true
         );
     }
@@ -324,18 +327,18 @@ async function refreshPlaybackStatus() {
 
         if (status.alerts.length > 0) {
             midiPlaybackStatus.textContent =
-                `Allarme Uptime Kuma: ${status.alerts.join(", ").toUpperCase()}`;
+                t("midi.playback_alert", { alerts: status.alerts.join(", ").toUpperCase() });
         } else if (status.playing === "midi") {
-            midiPlaybackStatus.textContent = "MIDI in riproduzione";
+            midiPlaybackStatus.textContent = t("midi.playback_midi");
         } else if (status.playing === "hourly") {
-            midiPlaybackStatus.textContent = "Segnale orario";
+            midiPlaybackStatus.textContent = t("midi.playback_hourly");
         } else {
-            midiPlaybackStatus.textContent = "Nessuna riproduzione";
+            midiPlaybackStatus.textContent = t("midi.playback_idle");
         }
 
         midiStop.disabled = !["midi", "hourly"].includes(status.playing);
     } catch (error) {
-        midiPlaybackStatus.textContent = "Gestore audio non raggiungibile";
+        midiPlaybackStatus.textContent = t("midi.playback_unreachable");
         midiStop.disabled = true;
     }
 }
@@ -343,7 +346,7 @@ async function refreshPlaybackStatus() {
 async function stopPlayback() {
     try {
         const result = await postJson("/api/midi/stop");
-        showMessage(result.message || "Richiesta di arresto inviata.");
+        showMessage(result.message || t("midi.stop_sent"));
         await refreshPlaybackStatus();
     } catch (error) {
         showMessage(error.message, true);

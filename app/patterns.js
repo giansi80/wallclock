@@ -3,6 +3,9 @@
 document.documentElement.dataset.theme =
     localStorage.getItem("wallclock-theme") === "light" ? "light" : "dark";
 
+const i18n = window.WallClockI18n;
+const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
+
 const patternsList = document.getElementById("patterns-list");
 const patternsMessage = document.getElementById("patterns-message");
 const patternsStop = document.getElementById("patterns-stop");
@@ -29,16 +32,18 @@ let bluetoothAvailable = true;
 let btButtons = [];
 let editorMode = "new"; // "new" | "edit"
 
-const NEW_PATTERN_TEMPLATE = [
-    "# Nuovo pattern WallClock",
-    "name = Nuovo pattern",
-    "description = ",
-    "",
-    "2000Hz 120ms",
-    "REST 80ms",
-    "2500Hz 120ms",
-    ""
-].join("\n");
+function getNewPatternTemplate() {
+    return [
+        t("patterns.editor_template_comment"),
+        t("patterns.editor_template_name"),
+        "description = ",
+        "",
+        "2000Hz 120ms",
+        "REST 80ms",
+        "2500Hz 120ms",
+        ""
+    ].join("\n");
+}
 
 function showMessage(message, isError = false) {
     patternsMessage.textContent = message;
@@ -66,11 +71,11 @@ async function apiRequest(url, options = {}) {
     try {
         result = await response.json();
     } catch {
-        throw new Error("Risposta non valida dal server.");
+        throw new Error(t("errors.invalid_server_response"));
     }
 
     if (!response.ok || result.ok === false) {
-        throw new Error(result.error || `Errore HTTP ${response.status}`);
+        throw new Error(result.error || `HTTP ${response.status}`);
     }
 
     return result;
@@ -100,8 +105,8 @@ function updateBluetoothButtons() {
     btButtons.forEach((button) => {
         button.disabled = !bluetoothAvailable;
         button.title = bluetoothAvailable
-            ? "Riproduci su speaker Bluetooth"
-            : "Speaker Bluetooth non disponibile";
+            ? t("patterns.btn_bt_title")
+            : t("patterns.btn_bt_disabled");
     });
 }
 
@@ -118,16 +123,16 @@ async function updateTimestamp() {
         });
 
         if (!response.ok) {
-            throw new Error("Dati non disponibili");
+            throw new Error("Data unavailable");
         }
 
         const data = await response.json();
 
         updatedAt.textContent = data.updated_at
-            ? `Aggiornato alle ${new Date(data.updated_at).toLocaleTimeString("it-IT")}`
-            : "Dati aggiornati";
+            ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+            : t("common.data_updated");
     } catch {
-        updatedAt.textContent = "Errore aggiornamento";
+        updatedAt.textContent = t("common.update_error");
     }
 }
 
@@ -145,7 +150,7 @@ function renderPatterns(patterns) {
     if (!patterns || patterns.length === 0) {
         const empty = document.createElement("p");
         empty.className = "patterns-empty";
-        empty.textContent = "Nessun pattern .txt presente in audio/media/patterns/.";
+        empty.textContent = t("patterns.empty");
         patternsList.append(empty);
         return;
     }
@@ -171,7 +176,7 @@ function renderPatterns(patterns) {
                 name.append(createBadge(`×${pattern.repeat}`));
             }
             if (pattern.has_chords) {
-                name.append(createBadge("Accordi"));
+                name.append(createBadge(t("patterns.badge_chords")));
             }
             if (pattern.has_effects) {
                 name.append(createBadge("SWEEP"));
@@ -194,12 +199,12 @@ function renderPatterns(patterns) {
         if (!pattern.valid && pattern.error) {
             const err = document.createElement("div");
             err.className = "patterns-row-error";
-            err.textContent = `File non valido: ${pattern.error}`;
+            err.textContent = t("patterns.file_invalid", { error: pattern.error });
             info.append(err);
         } else if (Array.isArray(pattern.warnings) && pattern.warnings.length > 0) {
             const warn = document.createElement("div");
             warn.className = "patterns-row-warning";
-            warn.textContent = `Nota: ${pattern.warnings.join(" ")}`;
+            warn.textContent = t("patterns.note_prefix", { warnings: pattern.warnings.join(" ") });
             info.append(warn);
         }
 
@@ -207,12 +212,12 @@ function renderPatterns(patterns) {
         meta.className = "patterns-row-meta";
         if (pattern.valid) {
             const dur = document.createElement("div");
-            dur.textContent = `Durata: ${formatDuration(pattern.total_duration_ms)}`;
+            dur.textContent = t("patterns.duration_label", { duration: formatDuration(pattern.total_duration_ms) });
             const count = document.createElement("div");
-            count.textContent = `${pattern.tone_count} toni (${pattern.step_count} istr.)`;
+            count.textContent = t("patterns.tones_count", { tones: pattern.tone_count, steps: pattern.step_count });
             meta.append(dur, count);
         } else {
-            meta.textContent = "Non valido";
+            meta.textContent = t("patterns.invalid_label");
         }
 
         const actions = document.createElement("div");
@@ -222,8 +227,8 @@ function renderPatterns(patterns) {
             const playBuzzer = document.createElement("button");
             playBuzzer.type = "button";
             playBuzzer.className = "patterns-play-buzzer";
-            playBuzzer.textContent = "BUZZER";
-            playBuzzer.title = "Riproduci sul buzzer passivo GPIO18";
+            playBuzzer.textContent = t("patterns.btn_buzzer");
+            playBuzzer.title = t("patterns.btn_buzzer_title");
             playBuzzer.addEventListener("click", () => {
                 playPattern(pattern.filename, "buzzer");
             });
@@ -231,7 +236,7 @@ function renderPatterns(patterns) {
             const playBt = document.createElement("button");
             playBt.type = "button";
             playBt.className = "patterns-play-bt";
-            playBt.textContent = "BT";
+            playBt.textContent = t("patterns.btn_bt");
             playBt.addEventListener("click", () => {
                 playPattern(pattern.filename, "bluetooth");
             });
@@ -242,7 +247,7 @@ function renderPatterns(patterns) {
 
         const edit = document.createElement("button");
         edit.type = "button";
-        edit.textContent = "MODIFICA";
+        edit.textContent = t("patterns.btn_edit");
         edit.addEventListener("click", () => {
             openEditModal(pattern.filename);
         });
@@ -250,7 +255,7 @@ function renderPatterns(patterns) {
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "patterns-delete";
-        remove.textContent = "ELIMINA";
+        remove.textContent = t("patterns.btn_delete");
         remove.addEventListener("click", () => {
             deletePattern(pattern.filename, pattern.name || pattern.filename);
         });
@@ -269,7 +274,7 @@ async function loadPatterns(clearMessage = false) {
 
     const loading = document.createElement("p");
     loading.className = "patterns-loading";
-    loading.textContent = "Caricamento patterns...";
+    loading.textContent = t("patterns.loading");
     patternsList.append(loading);
 
     try {
@@ -286,7 +291,7 @@ async function loadPatterns(clearMessage = false) {
         message.textContent = error.message;
         patternsList.append(message);
 
-        showMessage("Impossibile caricare i pattern.", true);
+        showMessage(t("patterns.load_error"), true);
     }
 }
 
@@ -294,7 +299,7 @@ async function playPattern(filename, output) {
     const loop = Boolean(patternsLoopCheckbox && patternsLoopCheckbox.checked);
     try {
         const result = await postJson("/api/patterns/play", { filename, output, loop });
-        showMessage(result.message || `Riproduzione avviata (${output}).`);
+        showMessage(result.message || t("patterns.play_started", { output }));
         await refreshPlaybackStatus();
     } catch (error) {
         showMessage(error.message, true);
@@ -303,13 +308,13 @@ async function playPattern(filename, output) {
 }
 
 async function deletePattern(filename, displayName) {
-    if (!confirm(`Vuoi eliminare il pattern "${displayName}" (${filename})?`)) {
+    if (!confirm(t("patterns.delete_confirm", { name: displayName, filename }))) {
         return;
     }
 
     try {
         await postJson("/api/patterns/delete", { filename });
-        showMessage(`Pattern "${filename}" eliminato.`);
+        showMessage(t("patterns.deleted", { filename }));
         await loadPatterns(false);
     } catch (error) {
         showMessage(error.message, true);
@@ -348,10 +353,10 @@ async function uploadFiles(files) {
     await loadPatterns(false);
 
     if (errors.length === 0) {
-        showMessage(`${uploaded} pattern caricati correttamente.`);
+        showMessage(t("patterns.upload_ok", { count: uploaded }));
     } else {
         showMessage(
-            `${uploaded} file caricati; ${errors.length} errori: ${errors.join(" | ")}`,
+            t("patterns.upload_partial", { uploaded, errors: errors.length, details: errors.join(" | ") }),
             true
         );
     }
@@ -375,7 +380,7 @@ async function refreshPlaybackStatus() {
 
         if (status.alerts.length > 0) {
             patternsPlaybackStatus.textContent =
-                `Allarme Uptime Kuma: ${status.alerts.join(", ").toUpperCase()}`;
+                t("patterns.playback_alert", { alerts: status.alerts.join(", ").toUpperCase() });
         } else if (status.playing === "pattern") {
             const outLabel = status.output === "buzzer"
                 ? "Buzzer"
@@ -385,18 +390,18 @@ async function refreshPlaybackStatus() {
             const loopLabel = status.loop ? " · LOOP" : "";
             const suffix = outLabel ? ` (${outLabel}${loopLabel})` : "";
             patternsPlaybackStatus.textContent =
-                `Pattern in riproduzione${suffix}`;
+                t("patterns.playback_pattern", { suffix });
         } else if (status.playing === "midi") {
-            patternsPlaybackStatus.textContent = "MIDI in riproduzione";
+            patternsPlaybackStatus.textContent = t("patterns.playback_midi");
         } else if (status.playing === "hourly") {
-            patternsPlaybackStatus.textContent = "Segnale orario";
+            patternsPlaybackStatus.textContent = t("patterns.playback_hourly");
         } else {
-            patternsPlaybackStatus.textContent = "Nessuna riproduzione";
+            patternsPlaybackStatus.textContent = t("patterns.playback_idle");
         }
 
         patternsStop.disabled = !["pattern", "midi", "hourly"].includes(status.playing);
     } catch {
-        patternsPlaybackStatus.textContent = "Gestore audio non raggiungibile";
+        patternsPlaybackStatus.textContent = t("patterns.playback_unreachable");
         patternsStop.disabled = true;
     }
 }
@@ -404,7 +409,7 @@ async function refreshPlaybackStatus() {
 async function stopPlayback() {
     try {
         const result = await postJson("/api/patterns/stop");
-        showMessage(result.message || "Richiesta di arresto inviata.");
+        showMessage(result.message || t("patterns.stop_sent"));
         await refreshPlaybackStatus();
     } catch (error) {
         showMessage(error.message, true);
@@ -415,11 +420,11 @@ async function stopPlayback() {
 
 function openNewModal() {
     editorMode = "new";
-    editorTitle.textContent = "Nuovo pattern";
+    editorTitle.textContent = t("patterns.editor_new_title");
     editorFilename.value = "";
     editorFilename.disabled = false;
-    editorText.value = NEW_PATTERN_TEMPLATE;
-    setEditorStatus("Inserisci un nome file (.txt), modifica il testo e premi Salva.");
+    editorText.value = getNewPatternTemplate();
+    setEditorStatus(t("patterns.editor_hint_new"));
     editorModal.hidden = false;
     editorFilename.focus();
 }
@@ -430,7 +435,7 @@ async function openEditModal(filename) {
         const result = await apiRequest(`/api/patterns/content?${query}`);
 
         editorMode = "edit";
-        editorTitle.textContent = "Modifica pattern";
+        editorTitle.textContent = t("patterns.editor_edit_title");
         editorFilename.value = result.filename;
         editorFilename.disabled = true;
         editorText.value = result.content;
@@ -440,11 +445,15 @@ async function openEditModal(filename) {
                 ? ` · ${result.warnings.join(" ")}`
                 : "";
             setEditorStatus(
-                `Valido: ${result.tone_count} toni, ${formatDuration(result.total_duration_ms)}${warn}`,
+                t("patterns.editor_valid_status", {
+                    tones: result.tone_count,
+                    duration: formatDuration(result.total_duration_ms),
+                    warn,
+                }),
                 "ok"
             );
         } else {
-            setEditorStatus(`Errore attuale: ${result.error}`, "error");
+            setEditorStatus(t("patterns.editor_current_error", { error: result.error }), "error");
         }
 
         editorModal.hidden = false;
@@ -470,7 +479,7 @@ function insertSnippet(text) {
 }
 
 async function validateEditorText() {
-    setEditorStatus("Verifica in corso...");
+    setEditorStatus(t("patterns.editor_validating"));
     try {
         const result = await postJson("/api/patterns/validate", {
             content: editorText.value
@@ -479,7 +488,12 @@ async function validateEditorText() {
             ? ` · ${result.warnings.join(" ")}`
             : "";
         setEditorStatus(
-            `OK: "${result.name}", ${result.tone_count} toni, ${formatDuration(result.total_duration_ms)}${warn}`,
+            t("patterns.editor_validate_ok", {
+                name: result.name,
+                tones: result.tone_count,
+                duration: formatDuration(result.total_duration_ms),
+                warn,
+            }),
             "ok"
         );
         return true;
@@ -492,7 +506,7 @@ async function validateEditorText() {
 async function saveEditorPattern() {
     let filename = editorFilename.value.trim();
     if (!filename) {
-        setEditorStatus("Inserire un nome file (es. sirena.txt).", "error");
+        setEditorStatus(t("patterns.editor_filename_required"), "error");
         editorFilename.focus();
         return;
     }
@@ -509,7 +523,7 @@ async function saveEditorPattern() {
             overwrite: editorMode === "edit"
         });
         closeEditorModal();
-        showMessage(`Pattern "${result.filename}" salvato correttamente.`);
+        showMessage(t("patterns.editor_saved", { filename: result.filename }));
         await loadPatterns(false);
     } catch (error) {
         setEditorStatus(error.message, "error");

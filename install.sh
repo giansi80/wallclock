@@ -10,6 +10,7 @@ INSTALL_DIR="$SCRIPT_DIR"
 
 TARGET_USER=""
 BIND_HOST=""
+SELECTED_LANG=""
 INSTALL_KIOSK=1
 RUN_APT=1
 DRY_RUN=0
@@ -54,6 +55,8 @@ Opzioni:
                     (default: $SUDO_USER oppure proprietario della cartella)
   --host <ip>       Indirizzo di ascolto per un nuovo app/settings.json
                     (es. 127.0.0.1 oppure 0.0.0.0; non modifica file esistenti)
+  --lang <codice>   Lingua iniziale interfaccia per un nuovo app/settings.json
+                    (es. en, it; default: en, oppure selezione interattiva)
   --no-kiosk        Salta l'installazione di Xorg/Chromium e wallclock-kiosk.service
   --no-apt          Salta l'installazione dei pacchetti APT
   --dry-run         Simula tutte le verifiche senza modificare il sistema
@@ -84,6 +87,11 @@ while [ $# -gt 0 ]; do
         --host)
             [ $# -ge 2 ] || die "L'opzione --host richiede un argomento."
             BIND_HOST="$2"
+            shift 2
+            ;;
+        --lang)
+            [ $# -ge 2 ] || die "L'opzione --lang richiede un argomento."
+            SELECTED_LANG="$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')"
             shift 2
             ;;
         --no-kiosk)
@@ -135,9 +143,46 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 [ -f "$INSTALL_DIR/app/settings.example.json" ] || die "File '$INSTALL_DIR/app/settings.example.json' mancante."
 [ -f "$INSTALL_DIR/audio/config.example.json" ] || die "File '$INSTALL_DIR/audio/config.example.json' mancante."
 
+# Rileva le lingue disponibili in app/i18n/*.json
+AVAILABLE_LANGS=()
+if [ -d "$INSTALL_DIR/app/i18n" ]; then
+    for lang_file in "$INSTALL_DIR"/app/i18n/*.json; do
+        [ -f "$lang_file" ] || continue
+        AVAILABLE_LANGS+=("$(basename "$lang_file" .json)")
+    done
+fi
+[ "${#AVAILABLE_LANGS[@]}" -gt 0 ] || AVAILABLE_LANGS=("en")
+
+lang_is_valid() {
+    local code="$1"
+    for item in "${AVAILABLE_LANGS[@]}"; do
+        [ "$item" = "$code" ] && return 0
+    done
+    return 1
+}
+
+if [ -n "$SELECTED_LANG" ]; then
+    lang_is_valid "$SELECTED_LANG" || die "Lingua non supportata: '$SELECTED_LANG' (disponibili: ${AVAILABLE_LANGS[*]})."
+elif [ ! -f "$INSTALL_DIR/app/settings.json" ] && [ "$DRY_RUN" -eq 0 ] && [ -t 0 ]; then
+    printf '\nSelect WallClock interface language / Seleziona lingua interfaccia [%s] (default: en): ' "$(IFS=/; echo "${AVAILABLE_LANGS[*]}")"
+    read -r INPUT_LANG || INPUT_LANG=""
+    INPUT_LANG="$(printf '%s' "$INPUT_LANG" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+    if [ -z "$INPUT_LANG" ]; then
+        SELECTED_LANG="en"
+    elif lang_is_valid "$INPUT_LANG"; then
+        SELECTED_LANG="$INPUT_LANG"
+    else
+        warn "Lingua '$INPUT_LANG' non riconosciuta: uso il default 'en'."
+        SELECTED_LANG="en"
+    fi
+else
+    SELECTED_LANG="en"
+fi
+
 log "Directory installazione : $INSTALL_DIR"
 log "Utente / Gruppo servizi : $TARGET_USER:$TARGET_GROUP (home: $TARGET_HOME)"
 log "Modalità Kiosk          : $([ "$INSTALL_KIOSK" -eq 1 ] && echo 'attiva' || echo 'disabilitata (--no-kiosk)')"
+log "Lingua predefinita UI   : $SELECTED_LANG (solo su nuovo app/settings.json)"
 [ "$DRY_RUN" -eq 1 ] && log "Modalità DRY-RUN attiva: nessuna modifica verrà applicata."
 
 # 1. Dipendenze APT
@@ -223,18 +268,23 @@ else
 
     if [ ! -f "$INSTALL_DIR/app/settings.json" ]; then
         cp "$INSTALL_DIR/app/settings.example.json" "$INSTALL_DIR/app/settings.json"
-        if [ -n "$BIND_HOST" ]; then
-            python3 - "$INSTALL_DIR/app/settings.json" "$BIND_HOST" <<'PY'
+        if [ -n "$BIND_HOST" ] || [ -n "$SELECTED_LANG" ]; then
+            python3 - "$INSTALL_DIR/app/settings.json" "$BIND_HOST" "$SELECTED_LANG" <<'PY'
 import json, sys
 from pathlib import Path
 path = Path(sys.argv[1])
+bind_host = sys.argv[2]
+lang_code = sys.argv[3]
 data = json.loads(path.read_text(encoding="utf-8"))
-data.setdefault("server", {})["host"] = sys.argv[2]
+if bind_host:
+    data.setdefault("server", {})["host"] = bind_host
+if lang_code:
+    data.setdefault("language", {})["code"] = lang_code
 path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 PY
         fi
         chown "$TARGET_USER:$TARGET_GROUP" "$INSTALL_DIR/app/settings.json"
-        log "Creato app/settings.json da template."
+        log "Creato app/settings.json da template (lingua: $SELECTED_LANG)."
     else
         log "app/settings.json già presente: mantenuto invariato."
     fi

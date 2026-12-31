@@ -25,6 +25,9 @@
   "theme": {
     "mode": "dark"
   },
+  "language": {
+    "code": "en"
+  },
   "screensaver": {
     "enabled": false,
     "timeout_minutes": 5,

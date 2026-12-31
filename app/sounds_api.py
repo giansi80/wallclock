@@ -13,6 +13,7 @@ sys.path.insert(0, str(PROJECT_DIR))
 from audio.audio import bluetooth_available, bluetooth_enabled_for_config, load_config
 from audio.manager_client import send_command
 from audio.pattern_parser import PatternParseError, parse_pattern_file
+import i18n
 
 CONFIG_FILE = PROJECT_DIR / "audio" / "config.json"
 DISPLAY_SETTINGS_FILE = PROJECT_DIR / "app" / "settings.json"
@@ -37,45 +38,45 @@ def _default_sounds():
 
 def _safe_pattern_path(filename):
     if not isinstance(filename, str) or not filename.strip() or "\\" in filename:
-        raise ValueError("Nome file pattern non valido.")
+        raise ValueError(i18n.t("errors.pattern_name_invalid"))
     req = Path(filename)
     if req.is_absolute() or len(req.parts) != 1 or req.name in (".", ".."):
-        raise ValueError("Percorso pattern non valido.")
+        raise ValueError(i18n.t("errors.pattern_path_invalid"))
     if (PATTERNS_ROOT / req.name).is_symlink():
-        raise ValueError("I collegamenti simbolici non sono consentiti.")
+        raise ValueError(i18n.t("errors.symlinks_forbidden"))
     root = PATTERNS_ROOT.resolve(strict=True)
     try:
         target = (root / req.name).resolve(strict=True)
     except FileNotFoundError as error:
-        raise ValueError(f"File pattern non trovato: {req.name}") from error
+        raise ValueError(i18n.t("errors.pattern_not_found", name=req.name)) from error
     if target.parent != root or not target.is_file():
-        raise ValueError("File pattern non trovato.")
+        raise ValueError(i18n.t("errors.pattern_not_found_generic"))
     if target.suffix.lower() != ".txt":
-        raise ValueError("Sono ammessi soltanto file .txt.")
+        raise ValueError(i18n.t("errors.pattern_ext_only"))
     parse_pattern_file(target)
     return req.name
 
 
 def _safe_midi_path(relative):
     if not isinstance(relative, str) or not relative.strip() or "\\" in relative:
-        raise ValueError("Percorso MIDI non valido.")
+        raise ValueError(i18n.t("errors.midi_path_invalid"))
     req = Path(relative)
     if req.is_absolute() or ".." in req.parts:
-        raise ValueError("Percorso MIDI non consentito.")
+        raise ValueError(i18n.t("errors.midi_path_forbidden"))
     current = MIDI_ROOT
     for part in req.parts:
         current = current / part
         if current.is_symlink():
-            raise ValueError("I collegamenti simbolici non sono consentiti.")
+            raise ValueError(i18n.t("errors.symlinks_forbidden"))
     root = MIDI_ROOT.resolve(strict=True)
     try:
         target = (root / req).resolve(strict=True)
     except FileNotFoundError as error:
-        raise ValueError(f"File MIDI non trovato: {req.as_posix()}") from error
+        raise ValueError(i18n.t("errors.midi_not_found", name=req.as_posix())) from error
     if not target.is_relative_to(root) or not target.is_file():
-        raise ValueError("File MIDI non trovato.")
+        raise ValueError(i18n.t("errors.midi_not_found_generic"))
     if target.suffix.lower() not in (".mid", ".midi"):
-        raise ValueError("Sono ammessi soltanto file .mid e .midi.")
+        raise ValueError(i18n.t("errors.midi_ext_only"))
     return req.as_posix()
 
 
@@ -127,10 +128,10 @@ def _list_available_midis():
 
 def _validate_spec(spec, label, check_exists=True):
     if not isinstance(spec, dict):
-        raise ValueError(f"Configurazione suono non valida per {label}.")
+        raise ValueError(i18n.t("errors.sound_spec_invalid", label=label))
     sound_type = str(spec.get("type", "")).strip().lower()
     if sound_type not in ALLOWED_TYPES:
-        raise ValueError(f"Tipo suono non valido per {label}: '{sound_type}'.")
+        raise ValueError(i18n.t("errors.sound_type_invalid", label=label, type=sound_type))
 
     if sound_type in ("default", "silent"):
         return {"type": sound_type}
@@ -156,12 +157,12 @@ def _check_spec_warning(spec, label):
         try:
             _safe_pattern_path(spec.get("path", ""))
         except (OSError, ValueError, PatternParseError) as error:
-            return f"{label}: pattern '{spec.get('path', '')}' non valido o mancante ({error}). Verrà usato il suono base."
+            return i18n.t("errors.sound_warning_pattern", label=label, path=spec.get("path", ""), error=error)
     elif sound_type == "midi":
         try:
             _safe_midi_path(spec.get("path", ""))
         except (OSError, ValueError) as error:
-            return f"{label}: MIDI '{spec.get('path', '')}' non valido o mancante ({error}). Verrà usato il suono base."
+            return i18n.t("errors.sound_warning_midi", label=label, path=spec.get("path", ""), error=error)
     return None
 
 
@@ -233,25 +234,25 @@ def get_audio_settings():
 
 def save_audio_settings(payload):
     if not isinstance(payload, dict):
-        raise ValueError("Payload JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
 
     output_mode = str(payload.get("output", "bluetooth")).strip().lower()
     if output_mode not in ("bluetooth", "buzzer"):
-        raise ValueError("Modalità uscita audio non valida: usare 'bluetooth' oppure 'buzzer'.")
+        raise ValueError(i18n.t("errors.audio_output_invalid"))
 
     try:
         volume = round(float(payload.get("volume", 0.35)), 2)
     except (TypeError, ValueError) as error:
-        raise ValueError("Valore volume non valido.") from error
+        raise ValueError(i18n.t("errors.audio_volume_invalid")) from error
     if not (0.05 <= volume <= 1.0):
-        raise ValueError("Il volume deve essere compreso tra 0.05 e 1.00.")
+        raise ValueError(i18n.t("errors.audio_volume_range"))
 
     try:
         midi_gain = round(float(payload.get("midi_gain", 0.8)), 2)
     except (TypeError, ValueError) as error:
-        raise ValueError("Valore guadagno MIDI non valido.") from error
+        raise ValueError(i18n.t("errors.audio_midi_gain_invalid")) from error
     if not (0.1 <= midi_gain <= 2.0):
-        raise ValueError("Il guadagno MIDI deve essere compreso tra 0.10 e 2.00.")
+        raise ValueError(i18n.t("errors.audio_midi_gain_range"))
 
     config = load_config()
     config["enabled"] = bool(payload.get("enabled", True))
@@ -287,9 +288,9 @@ def get_sounds_settings():
 
     warnings = []
     event_labels = {
-        "hourly": "Segnale orario predefinito",
-        "pending": "Allarme PENDING",
-        "down": "Allarme DOWN",
+        "hourly": i18n.t("errors.sound_event_hourly"),
+        "pending": i18n.t("errors.sound_event_pending"),
+        "down": i18n.t("errors.sound_event_down"),
     }
     for key in EVENT_KEYS:
         warn = _check_spec_warning(sounds["defaults"][key], event_labels[key])
@@ -298,7 +299,7 @@ def get_sounds_settings():
     for hour_key in sorted(sounds["hourly_overrides"], key=int):
         warn = _check_spec_warning(
             sounds["hourly_overrides"][hour_key],
-            f"Eccezione ore {int(hour_key):02d}:00",
+            i18n.t("errors.sound_event_override", hour=f"{int(hour_key):02d}"),
         )
         if warn:
             warnings.append(warn)
@@ -323,11 +324,11 @@ def get_sounds_settings():
 
 def save_sounds_settings(payload):
     if not isinstance(payload, dict):
-        raise ValueError("Payload JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
 
     raw_defaults = payload.get("defaults")
     if not isinstance(raw_defaults, dict):
-        raise ValueError("Sezione 'defaults' mancante o non valida.")
+        raise ValueError(i18n.t("errors.sounds_defaults_invalid"))
 
     clean_defaults = {}
     for key in EVENT_KEYS:
@@ -335,16 +336,16 @@ def save_sounds_settings(payload):
 
     raw_overrides = payload.get("hourly_overrides", {})
     if not isinstance(raw_overrides, dict):
-        raise ValueError("Sezione 'hourly_overrides' non valida.")
+        raise ValueError(i18n.t("errors.sounds_overrides_invalid"))
 
     clean_overrides = {}
     for hour_key, spec in raw_overrides.items():
         if not isinstance(hour_key, str) or not hour_key.isdigit():
-            raise ValueError(f"Ora non valida: '{hour_key}'.")
+            raise ValueError(i18n.t("errors.sounds_hour_invalid", hour=hour_key))
         hour_int = int(hour_key)
         if not (0 <= hour_int <= 23):
-            raise ValueError(f"Ora fuori intervallo (0-23): {hour_int}.")
-        validated = _validate_spec(spec, f"ore {hour_int:02d}:00", check_exists=True)
+            raise ValueError(i18n.t("errors.sounds_hour_range", hour=hour_int))
+        validated = _validate_spec(spec, f"{hour_int:02d}:00", check_exists=True)
         # "default" come eccezione è ridondante: non lo salviamo.
         if validated["type"] != "default":
             clean_overrides[str(hour_int)] = validated
@@ -362,7 +363,7 @@ def save_sounds_settings(payload):
 
 def test_sound(payload):
     if not isinstance(payload, dict):
-        raise ValueError("Payload JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
     event = str(payload.get("event", "hourly")).strip().lower()
     if event not in EVENT_KEYS:
         event = "hourly"
@@ -374,14 +375,14 @@ def read_json(handler):
     try:
         length = int(handler.headers.get("Content-Length", "0"))
     except (TypeError, ValueError) as error:
-        raise ValueError("Dimensione richiesta non valida.") from error
+        raise ValueError(i18n.t("errors.request_size_invalid")) from error
 
     if length <= 0 or length > MAX_JSON_SIZE:
-        raise ValueError("Dimensione richiesta non valida.")
+        raise ValueError(i18n.t("errors.request_size_invalid"))
 
     payload = json.loads(handler.rfile.read(length))
     if not isinstance(payload, dict):
-        raise ValueError("Formato JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
     return payload
 
 

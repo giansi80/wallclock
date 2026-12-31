@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <title>WALLCLOCK · Sveglie e Timer</title>
+  <title data-i18n="alarms.page_title">WALLCLOCK · Sveglie e Timer</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="alarms.css">
 </head>
@@ -17,15 +17,15 @@
     <section class="alarms-section">
       <div class="alarms-heading">
         <div>
-          <h1>SVEGLIE E TIMER</h1>
-          <p>Suonano sempre (anche con display spento) · fallback automatico su buzzer GPIO18</p>
+          <h1 data-i18n="alarms.title">SVEGLIE E TIMER</h1>
+          <p data-i18n="alarms.subtitle">Suonano sempre (anche con display spento) · fallback automatico su buzzer GPIO18</p>
         </div>
         <div class="alarms-tabs" role="tablist">
           <button id="tab-timer" type="button" class="alarms-tab is-active" role="tab" aria-selected="true">
-            TIMER <span id="tab-timer-badge" class="tab-badge" hidden></span>
+            <span data-i18n="alarms.tab_timer">TIMER</span> <span id="tab-timer-badge" class="tab-badge" hidden></span>
           </button>
           <button id="tab-alarms" type="button" class="alarms-tab" role="tab" aria-selected="false">
-            SVEGLIE <span id="tab-alarms-badge" class="tab-badge" hidden></span>
+            <span data-i18n="alarms.tab_alarms">SVEGLIE</span> <span id="tab-alarms-badge" class="tab-badge" hidden></span>
           </button>
         </div>
       </div>
@@ -35,16 +35,16 @@
       <!-- Pannello TIMER -->
       <section id="panel-timer" class="alarms-card">
         <div class="timer-display-box">
-          <div id="timer-display-label" class="timer-display-label">Timer pronto</div>
+          <div id="timer-display-label" class="timer-display-label" data-i18n="alarms.timer_ready">Timer pronto</div>
           <div id="timer-display-clock" class="timer-display-clock">00:00</div>
           <div id="timer-active-controls" class="timer-active-controls" hidden>
-            <button id="timer-pause-btn" type="button" class="alm-btn primary">Pausa</button>
-            <button id="timer-cancel-btn" type="button" class="alm-btn danger">Annulla</button>
+            <button id="timer-pause-btn" type="button" class="alm-btn primary" data-i18n="alarms.timer_pause">Pausa</button>
+            <button id="timer-cancel-btn" type="button" class="alm-btn danger" data-i18n="common.cancel">Annulla</button>
           </div>
         </div>
 
         <div class="timer-presets-block">
-          <div class="alm-sublabel">Avvio rapido</div>
+          <div class="alm-sublabel" data-i18n="alarms.timer_quick_start">Avvio rapido</div>
           <div class="timer-presets">
             <button type="button" class="alm-btn" data-preset="60">1 min</button>
             <button type="button" class="alm-btn" data-preset="180">3 min</button>
@@ -59,30 +59,30 @@
 
         <div class="timer-custom-grid">
           <label class="alm-field">
-            <span>Ore</span>
+            <span data-i18n="alarms.timer_hours">Ore</span>
             <input id="timer-hours" type="number" class="alm-control" min="0" max="23" value="0">
           </label>
           <label class="alm-field">
-            <span>Minuti</span>
+            <span data-i18n="alarms.timer_minutes">Minuti</span>
             <input id="timer-minutes" type="number" class="alm-control" min="0" max="59" value="5">
           </label>
           <label class="alm-field">
-            <span>Secondi</span>
+            <span data-i18n="alarms.timer_seconds">Secondi</span>
             <input id="timer-seconds" type="number" class="alm-control" min="0" max="59" value="0">
           </label>
           <label class="alm-field timer-label-field">
-            <span>Etichetta (opzionale)</span>
-            <input id="timer-label" type="text" class="alm-control" maxlength="60" placeholder="es. Pasta, Tè...">
+            <span data-i18n="alarms.timer_label">Etichetta (opzionale)</span>
+            <input id="timer-label" type="text" class="alm-control" maxlength="60" placeholder="es. Pasta, Tè..." data-i18n-placeholder="alarms.timer_label_placeholder">
           </label>
         </div>
 
         <div class="timer-sound-row">
           <label class="alm-field">
-            <span>Suono timer (fallback su buzzer GPIO18)</span>
+            <span data-i18n="alarms.timer_sound">Suono timer (fallback su buzzer GPIO18)</span>
             <select id="timer-sound" class="alm-control"></select>
           </label>
-          <button id="timer-test-sound" type="button" class="alm-btn">Prova</button>
-          <button id="timer-start-btn" type="button" class="alm-btn primary">Avvia timer</button>
+          <button id="timer-test-sound" type="button" class="alm-btn" data-i18n="common.test">Prova</button>
+          <button id="timer-start-btn" type="button" class="alm-btn primary" data-i18n="alarms.timer_start">Avvia timer</button>
         </div>
       </section>
 
@@ -90,19 +90,19 @@
       <section id="panel-alarms" class="alarms-card" hidden>
         <div class="alarms-panel-header">
           <div>
-            <h2>Sveglie programmate</h2>
-            <p id="next-alarm-summary" class="alm-hint">Nessuna sveglia attiva.</p>
+            <h2 data-i18n="alarms.alarms_heading">Sveglie programmate</h2>
+            <p id="next-alarm-summary" class="alm-hint" data-i18n="alarms.no_active_alarm">Nessuna sveglia attiva.</p>
           </div>
-          <button id="alarm-add-btn" type="button" class="alm-btn primary">+ Nuova sveglia</button>
+          <button id="alarm-add-btn" type="button" class="alm-btn primary" data-i18n="alarms.add_alarm">+ Nuova sveglia</button>
         </div>
 
         <div id="snooze-banner" class="snooze-banner" hidden>
-          <span id="snooze-banner-text">Snooze attivo</span>
-          <button id="snooze-cancel-btn" type="button" class="alm-btn danger">Annulla snooze</button>
+          <span id="snooze-banner-text" data-i18n="alarms.snooze_active">Snooze attivo</span>
+          <button id="snooze-cancel-btn" type="button" class="alm-btn danger" data-i18n="alarms.snooze_cancel">Annulla snooze</button>
         </div>
 
         <div id="alarms-list" class="alarms-list">
-          <p class="alm-empty">Caricamento sveglie...</p>
+          <p class="alm-empty" data-i18n="alarms.loading">Caricamento sveglie...</p>
         </div>
       </section>
     </section>
@@ -116,56 +116,56 @@
   <div id="alarm-modal" class="alm-modal" role="dialog" aria-modal="true" aria-labelledby="alarm-modal-title" hidden>
     <div class="alm-modal-card">
       <div class="alm-modal-header">
-        <h3 id="alarm-modal-title">Nuova sveglia</h3>
-        <button id="alarm-modal-close" type="button" aria-label="Chiudi">×</button>
+        <h3 id="alarm-modal-title" data-i18n="alarms.modal_new_title">Nuova sveglia</h3>
+        <button id="alarm-modal-close" type="button" aria-label="Chiudi" data-i18n-aria="common.close">×</button>
       </div>
       <div class="alm-modal-body">
         <div class="alm-modal-row">
           <label class="alm-field">
-            <span>Orario</span>
+            <span data-i18n="alarms.modal_time">Orario</span>
             <input id="alarm-time" type="time" class="alm-control" value="07:00">
           </label>
           <label class="alm-field">
-            <span>Snooze (minuti)</span>
+            <span data-i18n="alarms.modal_snooze">Snooze (minuti)</span>
             <input id="alarm-snooze" type="number" class="alm-control" min="1" max="30" value="5">
           </label>
         </div>
 
         <label class="alm-field">
-          <span>Etichetta</span>
-          <input id="alarm-label" type="text" class="alm-control" maxlength="60" placeholder="es. Sveglia lavoro">
+          <span data-i18n="alarms.modal_label">Etichetta</span>
+          <input id="alarm-label" type="text" class="alm-control" maxlength="60" placeholder="es. Sveglia lavoro" data-i18n-placeholder="alarms.modal_label_placeholder">
         </label>
 
         <div class="alm-field">
-          <span>Ripetizione (nessun giorno selezionato = Una volta)</span>
+          <span data-i18n="alarms.modal_repeat">Ripetizione (nessun giorno selezionato = Una volta)</span>
           <div id="alarm-days" class="alm-days-grid">
-            <button type="button" class="alm-day-chip" data-day="0">Lun</button>
-            <button type="button" class="alm-day-chip" data-day="1">Mar</button>
-            <button type="button" class="alm-day-chip" data-day="2">Mer</button>
-            <button type="button" class="alm-day-chip" data-day="3">Gio</button>
-            <button type="button" class="alm-day-chip" data-day="4">Ven</button>
-            <button type="button" class="alm-day-chip" data-day="5">Sab</button>
-            <button type="button" class="alm-day-chip" data-day="6">Dom</button>
+            <button type="button" class="alm-day-chip" data-day="0" data-i18n="days.short_0">Lun</button>
+            <button type="button" class="alm-day-chip" data-day="1" data-i18n="days.short_1">Mar</button>
+            <button type="button" class="alm-day-chip" data-day="2" data-i18n="days.short_2">Mer</button>
+            <button type="button" class="alm-day-chip" data-day="3" data-i18n="days.short_3">Gio</button>
+            <button type="button" class="alm-day-chip" data-day="4" data-i18n="days.short_4">Ven</button>
+            <button type="button" class="alm-day-chip" data-day="5" data-i18n="days.short_5">Sab</button>
+            <button type="button" class="alm-day-chip" data-day="6" data-i18n="days.short_6">Dom</button>
           </div>
           <div class="alm-day-shortcuts">
-            <button type="button" class="alm-mini-btn" data-days-preset="once">Una volta</button>
-            <button type="button" class="alm-mini-btn" data-days-preset="weekdays">Lun–Ven</button>
-            <button type="button" class="alm-mini-btn" data-days-preset="weekend">Weekend</button>
-            <button type="button" class="alm-mini-btn" data-days-preset="daily">Tutti i giorni</button>
+            <button type="button" class="alm-mini-btn" data-days-preset="once" data-i18n="days.once">Una volta</button>
+            <button type="button" class="alm-mini-btn" data-days-preset="weekdays" data-i18n="days.weekdays">Lun–Ven</button>
+            <button type="button" class="alm-mini-btn" data-days-preset="weekend" data-i18n="days.weekend">Weekend</button>
+            <button type="button" class="alm-mini-btn" data-days-preset="daily" data-i18n="days.daily">Tutti i giorni</button>
           </div>
         </div>
 
         <div class="alm-sound-pick">
           <label class="alm-field">
-            <span>Suono sveglia (fallback su buzzer GPIO18)</span>
+            <span data-i18n="alarms.modal_sound">Suono sveglia (fallback su buzzer GPIO18)</span>
             <select id="alarm-sound" class="alm-control"></select>
           </label>
-          <button id="alarm-test-sound" type="button" class="alm-btn">Prova</button>
+          <button id="alarm-test-sound" type="button" class="alm-btn" data-i18n="common.test">Prova</button>
         </div>
       </div>
       <div class="alm-modal-footer">
-        <button id="alarm-modal-cancel" type="button" class="alm-btn">Annulla</button>
-        <button id="alarm-modal-save" type="button" class="alm-btn primary">Salva sveglia</button>
+        <button id="alarm-modal-cancel" type="button" class="alm-btn" data-i18n="common.cancel">Annulla</button>
+        <button id="alarm-modal-save" type="button" class="alm-btn primary" data-i18n="alarms.modal_save">Salva sveglia</button>
       </div>
     </div>
   </div>

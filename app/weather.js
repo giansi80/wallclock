@@ -4,6 +4,8 @@ document.documentElement.dataset.theme =
   localStorage.getItem("wallclock-theme") === "light" ? "light" : "dark";
 
 const $ = id => document.getElementById(id);
+const i18n = window.WallClockI18n;
+const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
 
 function weatherIconSvg(icon, isDay = true) {
   const stroke = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
@@ -35,10 +37,12 @@ function weatherIconSvg(icon, isDay = true) {
 }
 
 function formatDayName(dateStr, index) {
-  if (index === 0) return "Oggi";
+  if (index === 0) return t("days.today");
   const parsed = new Date(`${dateStr}T12:00:00`);
   if (Number.isNaN(parsed.getTime())) return dateStr;
-  return parsed.toLocaleDateString("it-IT", { weekday: "short", day: "numeric" });
+  return i18n
+    ? i18n.formatDate(parsed, { weekday: "short", day: "numeric" })
+    : parsed.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 }
 
 function escapeHtml(value) {
@@ -57,14 +61,13 @@ async function updateWeather() {
     const weather = data.weather;
 
     $("updated-at").textContent = data.updated_at
-      ? `Aggiornato alle ${new Date(data.updated_at).toLocaleTimeString("it-IT")}`
-      : "Dati aggiornati";
+      ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+      : t("common.data_updated");
 
     $("network-dot").classList.toggle("offline", !network.online);
-    const netOnlineLabel = network.type === "wifi"
-      ? "WI-FI ONLINE"
-      : (network.type === "network" ? "RETE ONLINE" : "ETHERNET ONLINE");
-    $("network-label").textContent = network.online ? netOnlineLabel : "RETE ASSENTE";
+    $("network-label").textContent = i18n
+      ? i18n.networkLabel(network)
+      : (network.online ? "ONLINE" : "OFFLINE");
 
     const setupEl = $("weather-setup");
     const contentEl = $("weather-content");
@@ -77,36 +80,38 @@ async function updateWeather() {
 
       if (weather && !weather.enabled && weather.location?.label) {
         $("weather-location-subtitle").textContent = weather.location.label;
-        $("weather-source-time").textContent = "Meteo disabilitato";
-        $("weather-setup-title").textContent = "Meteo locale disabilitato";
-        $("weather-setup-subtitle").innerHTML =
-          `La località salvata è <strong>${escapeHtml(weather.location.label)}</strong>. `
-          + "Puoi riattivare il Meteo locale in qualsiasi momento dalle Impostazioni avanzate.";
+        $("weather-source-time").textContent = t("weather.source_disabled");
+        $("weather-setup-title").textContent = t("weather.setup_title_disabled");
+        $("weather-setup-subtitle").innerHTML = t("weather.setup_subtitle_disabled_html", {
+          location: escapeHtml(weather.location.label),
+        });
       } else {
-        $("weather-location-subtitle").textContent = "Open-Meteo · Modulo facoltativo";
-        $("weather-source-time").textContent = "Meteo non configurato";
-        $("weather-setup-title").textContent = "Meteo locale non configurato";
-        $("weather-setup-subtitle").innerHTML =
-          "Questa sezione è facoltativa e utilizza il servizio gratuito <strong>Open-Meteo</strong> "
-          + "senza alcuna API key né registrazione.";
+        $("weather-location-subtitle").textContent = t("weather.subtitle_optional");
+        $("weather-source-time").textContent = t("weather.source_unconfigured");
+        $("weather-setup-title").textContent = t("weather.setup_title_unconfigured");
+        $("weather-setup-subtitle").innerHTML = t("weather.setup_subtitle_unconfigured_html");
       }
       return;
     }
 
     setupEl.hidden = true;
     $("weather-location-subtitle").textContent =
-      weather.location?.label || weather.location?.name || "Località configurata";
+      weather.location?.label || weather.location?.name || t("weather.location_configured");
 
     $("weather-source-time").textContent = weather.fetched_at
-      ? `Dati meteo: ${new Date(weather.fetched_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
-      : "In attesa di dati meteo...";
+      ? t("weather.source_time", {
+          time: i18n
+            ? i18n.formatTime(weather.fetched_at, { hour: "2-digit", minute: "2-digit" })
+            : new Date(weather.fetched_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        })
+      : t("weather.source_waiting");
 
     if (data.weather_error) {
       warningEl.hidden = false;
-      warningEl.textContent = `Attenzione: aggiornamento meteo non riuscito (${data.weather_error}).`;
+      warningEl.textContent = t("weather.warning_update_failed", { error: data.weather_error });
     } else if (!weather.available) {
       warningEl.hidden = false;
-      warningEl.textContent = "Caricamento dei dati meteo da Open-Meteo in corso...";
+      warningEl.textContent = t("weather.warning_loading");
     } else {
       warningEl.hidden = true;
       warningEl.textContent = "";
@@ -124,20 +129,25 @@ async function updateWeather() {
     $("weather-hero-icon").innerHTML = weatherIconSvg(cur.icon, cur.is_day);
     $("weather-temp").textContent =
       cur.temperature_c != null ? `${cur.temperature_c.toFixed(1)} °C` : "--.- °C";
-    $("weather-desc").textContent = cur.description || "--";
+    $("weather-desc").textContent = i18n
+      ? i18n.describeWmo(cur.weather_code, cur.description || "--")
+      : (cur.description || "--");
 
     const minTxt = cur.temp_min_c != null ? `${cur.temp_min_c.toFixed(1)}°` : "--°";
     const maxTxt = cur.temp_max_c != null ? `${cur.temp_max_c.toFixed(1)}°` : "--°";
     const appTxt = cur.apparent_c != null ? `${cur.apparent_c.toFixed(1)}°` : "--°";
-    $("weather-minmax").textContent = `Min ${minTxt} · Max ${maxTxt} · Percepita ${appTxt}`;
+    $("weather-minmax").textContent = t("weather.minmax_line", { min: minTxt, max: maxTxt, feels: appTxt });
 
     $("weather-sunrise").textContent = sun.sunrise_hm || "--:--";
     $("weather-sunset").textContent = sun.sunset_hm || "--:--";
 
     $("weather-humidity").textContent =
       cur.humidity_percent != null ? `${cur.humidity_percent}%` : "--%";
+    const windDir = cur.wind_direction
+      ? (i18n ? i18n.windDirection(cur.wind_direction) : cur.wind_direction)
+      : "";
     $("weather-wind").textContent = cur.wind_kmh != null
-      ? `${cur.wind_kmh.toFixed(1)} km/h${cur.wind_direction ? " " + cur.wind_direction : ""}`
+      ? `${cur.wind_kmh.toFixed(1)} km/h${windDir ? " " + windDir : ""}`
       : "-- km/h";
     $("weather-pressure").textContent =
       cur.pressure_hpa != null ? `${Math.round(cur.pressure_hpa)} hPa` : "-- hPa";
@@ -155,27 +165,33 @@ async function updateWeather() {
     `).join("");
 
     const daily = Array.isArray(weather.daily) ? weather.daily : [];
-    $("weather-daily").innerHTML = daily.map((day, idx) => `
+    $("weather-daily").innerHTML = daily.map((day, idx) => {
+      const dayDesc = i18n
+        ? i18n.describeWmo(day.weather_code, day.description || "")
+        : (day.description || "");
+      return `
       <div class="daily-card">
         <span class="daily-day">${escapeHtml(formatDayName(day.date, idx))}</span>
         <div class="daily-icon" aria-hidden="true">${weatherIconSvg(day.icon, true)}</div>
-        <span class="daily-desc">${escapeHtml(day.description)}</span>
+        <span class="daily-desc">${escapeHtml(dayDesc)}</span>
         <span class="daily-temps">
           ${day.temp_max_c != null ? `${day.temp_max_c.toFixed(0)}°` : "--"}
           <span class="min">/ ${day.temp_min_c != null ? `${day.temp_min_c.toFixed(0)}°` : "--"}</span>
         </span>
         <span class="daily-rain">${day.precipitation_prob != null ? `💧 ${day.precipitation_prob}%` : ""}</span>
       </div>
-    `).join("");
+    `;
+    }).join("");
 
   } catch (error) {
-    $("network-label").textContent = "DATI NON DISPONIBILI";
+    $("network-label").textContent = t("common.data_unavailable");
     $("network-dot").classList.add("offline");
-    $("updated-at").textContent = "Errore aggiornamento";
+    $("updated-at").textContent = t("common.update_error");
     $("weather-warning").hidden = false;
-    $("weather-warning").textContent = "Impossibile leggere i dati meteo. Riprovo automaticamente.";
+    $("weather-warning").textContent = t("weather.warning_read_error");
   }
 }
 
+window.addEventListener("wallclock-language-changed", updateWeather);
 updateWeather();
 setInterval(updateWeather, 15000);

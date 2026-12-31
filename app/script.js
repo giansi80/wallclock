@@ -1,4 +1,6 @@
 const $ = id => document.getElementById(id);
+const i18n = window.WallClockI18n;
+const t = (key, vars) => (i18n ? i18n.t(key, vars) : key);
 
 const brightnessUrl = '/api/brightness';
 
@@ -22,7 +24,7 @@ async function loadBrightness() {
     $('brightness-value').textContent =
       Math.round(data.brightness / data.maximum * 100) + '%';
   } catch (error) {
-    $('brightness-value').textContent = 'Non disponibile';
+    $('brightness-value').textContent = t('common.unavailable');
   }
 }
 
@@ -39,7 +41,7 @@ $('brightness-slider').addEventListener('change', async event => {
     $('brightness-value').textContent =
       Math.round(data.brightness / maximum * 100) + '%';
   } catch (error) {
-    $('brightness-value').textContent = 'Errore';
+    $('brightness-value').textContent = t('common.error');
   }
 });
 
@@ -102,6 +104,27 @@ window.addEventListener('wallclock-theme-synced', event => {
   }
 });
 
+// Selettore lingua nel pannello laterale rapido
+const languageSelect = $('language-select');
+if (languageSelect && i18n) {
+  i18n.populateLanguageSelect(languageSelect);
+  languageSelect.addEventListener('change', async event => {
+    const code = event.target.value;
+    try {
+      await i18n.setLanguage(code);
+    } catch {
+      languageSelect.value = i18n.code;
+    }
+  });
+}
+
+window.addEventListener('wallclock-language-changed', () => {
+  if (languageSelect && i18n) languageSelect.value = i18n.code;
+  updateClock();
+  updateData();
+  updateDashboardAlarmBadge();
+});
+
 
 const displayApi = '/api/display-settings';
 
@@ -127,7 +150,7 @@ async function loadDisplaySettings() {
 
     updateDisplayMode();
   } catch (error) {
-    $('display-status').textContent = 'Impossibile caricare le impostazioni';
+    $('display-status').textContent = t('dashboard.display_load_error');
   }
 }
 
@@ -141,12 +164,12 @@ $('display-save').addEventListener('click', async () => {
   const off_time = $('display-off-time').value;
 
   if (mode === 'schedule' && (!on_time || !off_time || on_time === off_time)) {
-    $('display-status').textContent = 'Inserisci due orari diversi';
+    $('display-status').textContent = t('dashboard.display_diff_times');
     return;
   }
 
   $('display-save').disabled = true;
-  $('display-status').textContent = 'Salvataggio...';
+  $('display-status').textContent = t('common.saving');
 
   try {
     const response = await fetch(displayApi, {
@@ -156,11 +179,11 @@ $('display-save').addEventListener('click', async () => {
     });
 
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Errore di salvataggio');
+    if (!response.ok) throw new Error(result.error || t('dashboard.display_save_error'));
 
-    $('display-status').textContent = 'Impostazioni salvate';
+    $('display-status').textContent = t('dashboard.display_saved');
   } catch (error) {
-    $('display-status').textContent = error.message || 'Errore di salvataggio';
+    $('display-status').textContent = error.message || t('dashboard.display_save_error');
   } finally {
     $('display-save').disabled = false;
   }
@@ -237,19 +260,13 @@ function dashboardWeatherSvg(icon, isDay) {
 function updateClock() {
   const now = new Date();
 
-  $('clock').textContent = now.toLocaleTimeString('it-IT', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  });
+  $('clock').textContent = i18n
+    ? i18n.formatTime(now, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
-  $('date').textContent = now.toLocaleDateString('it-IT', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
+  $('date').textContent = i18n
+    ? i18n.formatDate(now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 async function updateData() {
@@ -258,7 +275,7 @@ async function updateData() {
       cache: 'no-store'
     });
 
-    if (!response.ok) throw new Error('Dati non disponibili');
+    if (!response.ok) throw new Error('Data unavailable');
 
     const data = await response.json();
     const system = data.system || {};
@@ -266,8 +283,8 @@ async function updateData() {
 
     const updated = data.updated_at;
     $('updated-at').textContent = updated
-      ? `Aggiornato alle ${new Date(updated).toLocaleTimeString('it-IT')}`
-      : 'Dati aggiornati';
+      ? t('common.updated_at', { time: i18n ? i18n.formatTime(updated) : new Date(updated).toLocaleTimeString() })
+      : t('common.data_updated');
 
     $('temperature').textContent =
       system.temperature_c == null
@@ -285,11 +302,9 @@ async function updateData() {
         : system.memory.used_percent.toFixed(1) + '%';
 
     $('network-dot').classList.toggle('offline', !network.online);
-    const netOnlineLabel = network.type === 'wifi'
-      ? 'WI-FI ONLINE'
-      : (network.type === 'network' ? 'RETE ONLINE' : 'ETHERNET ONLINE');
-    $('network-label').textContent =
-      network.online ? netOnlineLabel : 'RETE ASSENTE';
+    $('network-label').textContent = i18n
+      ? i18n.networkLabel(network)
+      : (network.online ? 'ONLINE' : 'OFFLINE');
 
     // Badge discreto Meteo e Alba/Tramonto sulla Dashboard (cliccabili -> weather.html)
     const envRow = $('dashboard-env-row');
@@ -306,7 +321,10 @@ async function updateData() {
         $('dashboard-weather-temp').textContent =
           cur.temperature_c != null ? `${cur.temperature_c.toFixed(1)} °C` : '--.- °C';
         const parts = [];
-        if (cur.description) parts.push(cur.description);
+        const desc = i18n
+          ? i18n.describeWmo(cur.weather_code, cur.description || '')
+          : (cur.description || '');
+        if (desc) parts.push(desc);
         if (weather.location?.name) parts.push(weather.location.name);
         $('dashboard-weather-meta').textContent = parts.join(' · ');
         weatherBadge.hidden = false;
@@ -341,9 +359,9 @@ async function updateData() {
     }
 
   } catch (error) {
-    $('network-label').textContent = 'DATI NON DISPONIBILI';
+    $('network-label').textContent = t('common.data_unavailable');
     $('network-dot').classList.add('offline');
-    $('updated-at').textContent = 'Errore aggiornamento';
+    $('updated-at').textContent = t('common.update_error');
   }
 }
 
@@ -380,12 +398,18 @@ async function updateDashboardAlarmBadge() {
       badge.classList.add('is-timer');
       badge.hidden = false;
     } else if (snooze && snooze.remaining_seconds > 0) {
-      textEl.textContent = `Snooze ${formatAlarmCountdown(snooze.remaining_seconds)}`;
+      textEl.textContent = t('dashboard.snooze_badge', { remaining: formatAlarmCountdown(snooze.remaining_seconds) });
       badge.href = 'alarms.html#alarms';
       badge.classList.add('is-timer');
       badge.hidden = false;
     } else if (next && next.time) {
-      textEl.textContent = `${next.day_label} ${next.time}`;
+      let dayLabel = next.day_label || '';
+      if (typeof next.day_offset === 'number') {
+        if (next.day_offset === 0) dayLabel = t('days.today');
+        else if (next.day_offset === 1) dayLabel = t('days.tomorrow');
+        else if (typeof next.weekday === 'number' && i18n) dayLabel = i18n.dayShort(next.weekday);
+      }
+      textEl.textContent = `${dayLabel} ${next.time}`;
       badge.href = 'alarms.html#alarms';
       badge.hidden = false;
     } else {

@@ -4,6 +4,8 @@
 import re
 from urllib.parse import urlsplit, urlunsplit
 
+import i18n
+
 # Accetta URL di status page come:
 #   https://monitoring.esempio.it/status/general
 #   https://esempio.it/kuma/status/general/
@@ -21,33 +23,30 @@ def parse_status_page_url(raw_url):
     Solleva ValueError con un messaggio leggibile se l'URL non è valido.
     """
     if not isinstance(raw_url, str):
-        raise ValueError("L'URL della status page deve essere una stringa.")
+        raise ValueError(i18n.t("errors.kuma_url_type"))
 
     cleaned = raw_url.strip()
     if not cleaned:
-        raise ValueError("Inserisci l'URL della status page pubblica di Uptime Kuma.")
+        raise ValueError(i18n.t("errors.kuma_url_empty"))
 
     parts = urlsplit(cleaned)
     scheme = parts.scheme.lower()
 
     if scheme not in ("http", "https"):
-        raise ValueError("L'URL deve iniziare con http:// oppure https://.")
+        raise ValueError(i18n.t("errors.kuma_url_scheme"))
 
     if not parts.hostname:
-        raise ValueError("L'URL non contiene un hostname valido.")
+        raise ValueError(i18n.t("errors.kuma_url_host"))
 
     match = _STATUS_PATH_RE.match(parts.path)
     if not match:
-        raise ValueError(
-            "L'URL deve puntare a una status page pubblica (esempio: "
-            "https://monitoring.esempio.it/status/general)."
-        )
+        raise ValueError(i18n.t("errors.kuma_url_format"))
 
     base_path = match.group(1).rstrip("/")
     slug = match.group(2).strip()
 
     if not slug:
-        raise ValueError("Lo slug della status page nell'URL non è valido.")
+        raise ValueError(i18n.t("errors.kuma_url_slug"))
 
     normalized_status_url = urlunsplit((scheme, parts.netloc, f"{base_path}/status/{slug}", "", ""))
     api_config_url = urlunsplit((scheme, parts.netloc, f"{base_path}/api/status-page/{slug}", "", ""))

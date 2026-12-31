@@ -19,6 +19,7 @@ from audio.pattern_parser import (
     parse_pattern_bytes,
     parse_pattern_file,
 )
+import i18n
 
 PATTERNS_ROOT = PROJECT_DIR / "audio" / "media" / "patterns"
 MAX_JSON_SIZE = 131_072  # 128 KiB per supportare salvataggio contenuto .txt via editor
@@ -39,11 +40,11 @@ def valid_name(name):
 def _reject_invalid_path(filename):
     """Impedisce percorsi relativi nidificati, assoluti o symlink."""
     if not valid_name(filename):
-        raise ValueError("Nome file pattern non valido.")
+        raise ValueError(i18n.t("errors.pattern_name_invalid"))
 
     candidate = PATTERNS_ROOT / filename
     if candidate.is_symlink():
-        raise ValueError("I collegamenti simbolici non sono consentiti.")
+        raise ValueError(i18n.t("errors.symlinks_forbidden"))
 
 
 def resolve_file(filename):
@@ -54,13 +55,13 @@ def resolve_file(filename):
     target = (root / filename).resolve(strict=True)
 
     if target.parent != root:
-        raise ValueError("Percorso fuori dalla cartella patterns.")
+        raise ValueError(i18n.t("errors.pattern_outside_root"))
 
     if not target.is_file():
-        raise ValueError("File pattern non valido.")
+        raise ValueError(i18n.t("errors.pattern_not_found_generic"))
 
     if target.suffix.lower() != ".txt":
-        raise ValueError("Sono ammessi soltanto file .txt.")
+        raise ValueError(i18n.t("errors.pattern_ext_only"))
 
     return target
 
@@ -117,15 +118,13 @@ def get_pattern_content(filename):
     target = resolve_file(filename)
     size = target.stat().st_size
     if size > MAX_FILE_BYTES:
-        raise ValueError(
-            f"Dimensione file non valida (massimo {MAX_FILE_BYTES // 1024} KiB)."
-        )
+        raise ValueError(i18n.t("errors.pattern_size_invalid", max_kib=MAX_FILE_BYTES // 1024))
 
     raw_bytes = target.read_bytes()
     try:
         content = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError as error:
-        raise ValueError(f"Codifica UTF-8 non valida: {error.reason}.") from error
+        raise ValueError(i18n.t("errors.pattern_utf8_invalid", reason=error.reason)) from error
 
     try:
         parsed = parse_pattern_bytes(raw_bytes)
@@ -149,7 +148,7 @@ def get_pattern_content(filename):
 def validate_pattern_content(content):
     """Valida il testo dell'editor senza salvare su disco."""
     if not isinstance(content, str):
-        raise ValueError("Contenuto pattern non valido.")
+        raise ValueError(i18n.t("errors.pattern_content_invalid"))
 
     parsed = parse_pattern_bytes(content.encode("utf-8"))
     return {
@@ -162,22 +161,20 @@ def validate_pattern_content(content):
 def save_pattern(filename, content, overwrite=False):
     """Valida e salva in modo atomico un pattern .txt dall'editor."""
     if not valid_name(filename):
-        raise ValueError("Nome file non valido.")
+        raise ValueError(i18n.t("errors.midi_file_name_invalid"))
 
     if Path(filename).suffix.lower() != ".txt":
-        raise ValueError("Sono ammessi soltanto file .txt.")
+        raise ValueError(i18n.t("errors.pattern_ext_only"))
 
     if not isinstance(content, str):
-        raise ValueError("Contenuto pattern non valido.")
+        raise ValueError(i18n.t("errors.pattern_content_invalid"))
 
     if not isinstance(overwrite, bool):
-        raise ValueError("Parametro 'overwrite' non valido.")
+        raise ValueError(i18n.t("errors.pattern_overwrite_invalid"))
 
     data = content.encode("utf-8")
     if not data or len(data) > MAX_FILE_BYTES:
-        raise ValueError(
-            f"Dimensione file non valida (massimo {MAX_FILE_BYTES // 1024} KiB)."
-        )
+        raise ValueError(i18n.t("errors.pattern_size_invalid", max_kib=MAX_FILE_BYTES // 1024))
 
     parsed = parse_pattern_bytes(data)
 
@@ -185,10 +182,10 @@ def save_pattern(filename, content, overwrite=False):
     target = root / filename
 
     if target.is_symlink():
-        raise ValueError("I collegamenti simbolici non sono consentiti.")
+        raise ValueError(i18n.t("errors.symlinks_forbidden"))
 
     if target.exists() and not overwrite:
-        raise FileExistsError("Esiste già un pattern con questo nome.")
+        raise FileExistsError(i18n.t("errors.pattern_exists"))
 
     temporary = None
     try:
@@ -229,21 +226,19 @@ def delete_pattern(filename):
 def upload_pattern(filename, source, content_length):
     """Carica e valida un file pattern .txt senza sovrascrivere file esistenti."""
     if not valid_name(filename):
-        raise ValueError("Nome file non valido.")
+        raise ValueError(i18n.t("errors.midi_file_name_invalid"))
 
     if Path(filename).suffix.lower() != ".txt":
-        raise ValueError("Sono ammessi soltanto file .txt.")
+        raise ValueError(i18n.t("errors.pattern_ext_only"))
 
     if not isinstance(content_length, int) or not 0 < content_length <= MAX_FILE_BYTES:
-        raise ValueError(
-            f"Dimensione file non valida (massimo {MAX_FILE_BYTES // 1024} KiB)."
-        )
+        raise ValueError(i18n.t("errors.pattern_size_invalid", max_kib=MAX_FILE_BYTES // 1024))
 
     root = PATTERNS_ROOT.resolve(strict=True)
     target = root / filename
 
     if target.exists() or target.is_symlink():
-        raise FileExistsError("Esiste già un pattern con questo nome.")
+        raise FileExistsError(i18n.t("errors.pattern_exists"))
 
     raw_bytes = bytearray()
     remaining = content_length
@@ -251,7 +246,7 @@ def upload_pattern(filename, source, content_length):
     while remaining:
         chunk = source.read(min(16384, remaining))
         if not chunk:
-            raise ValueError("Caricamento incompleto.")
+            raise ValueError(i18n.t("errors.midi_upload_incomplete"))
         raw_bytes.extend(chunk)
         remaining -= len(chunk)
 
@@ -289,15 +284,15 @@ def read_json(handler):
     try:
         length = int(handler.headers.get("Content-Length", "0"))
     except (TypeError, ValueError) as error:
-        raise ValueError("Dimensione richiesta non valida.") from error
+        raise ValueError(i18n.t("errors.request_size_invalid")) from error
 
     if length <= 0 or length > MAX_JSON_SIZE:
-        raise ValueError("Dimensione richiesta non valida.")
+        raise ValueError(i18n.t("errors.request_size_invalid"))
 
     payload = json.loads(handler.rfile.read(length))
 
     if not isinstance(payload, dict):
-        raise ValueError("Formato JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
 
     return payload
 
@@ -336,7 +331,7 @@ def handle_get(handler, parsed):
         query = parse_qs(parsed.query, keep_blank_values=True)
         values = query.get("filename", [])
         if len(values) != 1:
-            raise ValueError("Parametro filename non valido.")
+            raise ValueError(i18n.t("errors.pattern_param_filename"))
         return get_pattern_content(values[0])
 
     if parsed.path == "/api/patterns":
@@ -371,7 +366,7 @@ def handle_post(handler, parsed):
         output = payload.get("output")
         loop = payload.get("loop", False)
         if not isinstance(loop, bool):
-            raise ValueError("Parametro 'loop' non valido (atteso booleano).")
+            raise ValueError(i18n.t("errors.pattern_param_loop"))
         resolve_file(filename)
         return send_command("play_pattern", filename=filename, output=output, loop=loop)
 
@@ -386,7 +381,7 @@ def handle_post(handler, parsed):
         try:
             content_length = int(raw_length)
         except (TypeError, ValueError) as error:
-            raise ValueError("Dimensione file non valida.") from error
+            raise ValueError(i18n.t("errors.midi_size_header_invalid")) from error
 
         return upload_pattern(filename, handler.rfile, content_length)
 

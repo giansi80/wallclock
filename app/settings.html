@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <title>WallClock · Impostazioni avanzate</title>
+  <title data-i18n="settings.page_title">WallClock · Impostazioni avanzate</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="settings.css">
   <script src="settings.js" defer></script>
@@ -19,47 +19,52 @@
     <main class="adv-main">
       <section class="adv-heading">
         <div>
-          <h1>IMPOSTAZIONI AVANZATE</h1>
-          <p>Display, tema, meteo locale, Uptime Kuma, audio, Bluetooth e suoni personalizzati</p>
+          <h1 data-i18n="settings.title">IMPOSTAZIONI AVANZATE</h1>
+          <p data-i18n="settings.subtitle">Display, lingua, tema, meteo locale, Uptime Kuma, audio, Bluetooth e suoni personalizzati</p>
         </div>
-        <button id="sounds-stop" type="button" class="adv-stop-btn" disabled>STOP</button>
+        <button id="sounds-stop" type="button" class="adv-stop-btn" data-i18n="common.stop" disabled>STOP</button>
       </section>
 
       <div id="sounds-bt-warning" class="adv-warning" role="alert" hidden>
-        <strong>Speaker Bluetooth non disponibile</strong>
-        <span>I MIDI configurati useranno automaticamente il suono base sul buzzer GPIO18; i pattern .txt passeranno automaticamente al buzzer.</span>
+        <strong data-i18n="settings.bt_warning_title">Speaker Bluetooth non disponibile</strong>
+        <span data-i18n="settings.bt_warning_desc">I MIDI configurati useranno automaticamente il suono base sul buzzer GPIO18; i pattern .txt passeranno automaticamente al buzzer.</span>
       </div>
 
       <div id="sounds-file-warnings" class="adv-warning" role="alert" hidden></div>
 
       <!-- Sezione 1: Display e interfaccia -->
       <section class="adv-card">
-        <h2>Display e interfaccia</h2>
+        <h2 data-i18n="settings.sec_display">Display e interfaccia</h2>
         <div class="adv-grid">
           <div class="adv-field">
             <label for="adv-brightness-slider">
-              <span>Luminosità display</span>
+              <span data-i18n="settings.brightness">Luminosità display</span>
               <strong id="adv-brightness-value">--%</strong>
             </label>
             <input id="adv-brightness-slider" type="range" min="89" max="255" value="255">
           </div>
 
           <div class="adv-field">
-            <label for="adv-clock-size">Dimensione orologio</label>
+            <label for="adv-clock-size" data-i18n="settings.clock_size">Dimensione orologio</label>
             <select id="adv-clock-size" class="adv-control">
-              <option value="small">Piccolo</option>
-              <option value="medium">Medio</option>
-              <option value="large">Grande</option>
+              <option value="small" data-i18n="dashboard.clock_small">Piccolo</option>
+              <option value="medium" data-i18n="dashboard.clock_medium">Medio</option>
+              <option value="large" data-i18n="dashboard.clock_large">Grande</option>
             </select>
           </div>
 
           <div class="adv-field">
-            <label for="adv-theme-mode">Tema grafico</label>
+            <label for="adv-theme-mode" data-i18n="settings.theme_mode">Tema grafico</label>
             <select id="adv-theme-mode" class="adv-control">
-              <option value="dark">Scuro</option>
-              <option value="light">Chiaro</option>
-              <option value="auto">Automatico (Alba–Tramonto)</option>
+              <option value="dark" data-i18n="dashboard.theme_dark">Scuro</option>
+              <option value="light" data-i18n="dashboard.theme_light">Chiaro</option>
+              <option value="auto" data-i18n="dashboard.theme_auto">Automatico (Alba–Tramonto)</option>
             </select>
+          </div>
+
+          <div class="adv-field">
+            <label for="adv-language" data-i18n="settings.language">Lingua interfaccia</label>
+            <select id="adv-language" class="adv-control"></select>
           </div>
         </div>
         <p id="adv-theme-sun-note" class="adv-hint adv-theme-note" hidden></p>
@@ -70,27 +75,27 @@
           <div class="adv-radio-row">
             <label class="adv-radio">
               <input type="radio" name="adv-display-mode" value="always" id="adv-display-always">
-              <span>Sempre acceso 24h</span>
+              <span data-i18n="settings.display_always">Sempre acceso 24h</span>
             </label>
             <label class="adv-radio">
               <input type="radio" name="adv-display-mode" value="schedule" id="adv-display-schedule">
-              <span>Programmazione oraria</span>
+              <span data-i18n="settings.display_schedule">Programmazione oraria</span>
             </label>
           </div>
 
           <div id="adv-display-times" class="adv-time-row">
             <label class="adv-field">
-              <span>Dalle</span>
+              <span data-i18n="settings.display_from">Dalle</span>
               <input type="time" id="adv-display-on-time" class="adv-control" value="07:00">
             </label>
             <label class="adv-field">
-              <span>Alle</span>
+              <span data-i18n="settings.display_to">Alle</span>
               <input type="time" id="adv-display-off-time" class="adv-control" value="22:00">
             </label>
           </div>
 
           <div class="adv-card-actions">
-            <button id="adv-display-save" type="button" class="adv-btn primary">Salva programmazione</button>
+            <button id="adv-display-save" type="button" class="adv-btn primary" data-i18n="settings.display_save">Salva programmazione</button>
             <span id="adv-display-status" class="adv-status" role="status"></span>
           </div>
         </div>
@@ -98,8 +103,8 @@
 
       <!-- Sezione 2: Salvaschermo HTML5 -->
       <section id="screensaver-section" class="adv-card">
-        <h2>Salvaschermo (facoltativo)</h2>
-        <p class="adv-hint">
+        <h2 data-i18n="settings.sec_screensaver">Salvaschermo (facoltativo)</h2>
+        <p class="adv-hint" data-i18n-html="settings.ss_hint_html">
           Dopo il tempo di inattività scelto, mostra uno schermo nero con l'orario che fluttua dolcemente
           su tutto il display (CPU quasi a zero). Si chiude al primo tocco senza attivare i pulsanti sottostanti
           e si risveglia automaticamente in caso di allarme Uptime Kuma <code>DOWN</code>.
@@ -109,19 +114,19 @@
           <div class="adv-field">
             <label class="adv-toggle-row" for="ss-enabled">
               <input type="checkbox" id="ss-enabled">
-              <span>Abilita salvaschermo dopo inattività</span>
+              <span data-i18n="settings.ss_enable">Abilita salvaschermo dopo inattività</span>
             </label>
           </div>
 
           <div class="adv-field">
-            <label for="ss-timeout">Tempo di inattività</label>
+            <label for="ss-timeout" data-i18n="settings.ss_timeout">Tempo di inattività</label>
             <select id="ss-timeout" class="adv-control">
-              <option value="1">1 minuto</option>
-              <option value="2">2 minuti</option>
-              <option value="5">5 minuti</option>
-              <option value="10">10 minuti</option>
-              <option value="15">15 minuti</option>
-              <option value="30">30 minuti</option>
+              <option value="1" data-i18n="settings.ss_min_1">1 minuto</option>
+              <option value="2" data-i18n="settings.ss_min_2">2 minuti</option>
+              <option value="5" data-i18n="settings.ss_min_5">5 minuti</option>
+              <option value="10" data-i18n="settings.ss_min_10">10 minuti</option>
+              <option value="15" data-i18n="settings.ss_min_15">15 minuti</option>
+              <option value="30" data-i18n="settings.ss_min_30">30 minuti</option>
             </select>
           </div>
         </div>
@@ -129,29 +134,29 @@
         <div class="adv-checks-grid">
           <label class="adv-toggle-row" for="ss-show-seconds">
             <input type="checkbox" id="ss-show-seconds">
-            <span>Mostra secondi nell'orario</span>
+            <span data-i18n="settings.ss_show_seconds">Mostra secondi nell'orario</span>
           </label>
           <label class="adv-toggle-row" for="ss-show-date">
             <input type="checkbox" id="ss-show-date">
-            <span>Mostra data</span>
+            <span data-i18n="settings.ss_show_date">Mostra data</span>
           </label>
           <label class="adv-toggle-row" for="ss-show-weather">
             <input type="checkbox" id="ss-show-weather">
-            <span>Mostra meteo (se attivo)</span>
+            <span data-i18n="settings.ss_show_weather">Mostra meteo (se attivo)</span>
           </label>
         </div>
 
         <div class="adv-card-actions">
-          <button id="ss-save" type="button" class="adv-btn primary">Salva salvaschermo</button>
-          <button id="ss-preview" type="button" class="adv-btn">Prova ora</button>
+          <button id="ss-save" type="button" class="adv-btn primary" data-i18n="settings.ss_save">Salva salvaschermo</button>
+          <button id="ss-preview" type="button" class="adv-btn" data-i18n="settings.ss_preview">Prova ora</button>
           <span id="ss-status" class="adv-status" role="status" aria-live="polite"></span>
         </div>
       </section>
 
       <!-- Sezione 3: Meteo locale e località -->
       <section id="weather-section" class="adv-card">
-        <h2>Meteo locale e località (facoltativo)</h2>
-        <p class="adv-hint">
+        <h2 data-i18n="settings.sec_weather">Meteo locale e località (facoltativo)</h2>
+        <p class="adv-hint" data-i18n-html="settings.weather_hint_html">
           Usa <strong>Open-Meteo</strong> (gratuito, senza API key) per mostrare le previsioni su
           <code>/weather.html</code> e un badge discreto sulla Dashboard. La località selezionata viene usata
           anche per il calcolo offline del <strong>Tema automatico Alba–Tramonto</strong>.
@@ -159,7 +164,7 @@
 
         <label class="adv-toggle-row" for="weather-enabled">
           <input type="checkbox" id="weather-enabled">
-          <span>Abilita Meteo locale</span>
+          <span data-i18n="settings.weather_enable">Abilita Meteo locale</span>
         </label>
 
         <div class="adv-weather-search">
@@ -168,28 +173,29 @@
             id="weather-search-input"
             class="adv-control"
             placeholder="Cerca città (es. Milano, Roma, Torino...)"
+            data-i18n-placeholder="settings.weather_search_placeholder"
             autocomplete="off"
           >
-          <button id="weather-search-btn" type="button" class="adv-btn">Cerca</button>
+          <button id="weather-search-btn" type="button" class="adv-btn" data-i18n="common.search">Cerca</button>
         </div>
 
         <div id="weather-search-results" class="adv-weather-results" hidden></div>
 
-        <div id="weather-selected-box" class="adv-bt-summary">
+        <div id="weather-selected-box" class="adv-bt-summary" data-i18n="settings.weather_none_selected">
           Nessuna località selezionata.
         </div>
 
         <div class="adv-card-actions">
-          <button id="weather-save" type="button" class="adv-btn primary">Salva Meteo</button>
-          <button id="weather-disable" type="button" class="adv-btn danger">Disabilita</button>
+          <button id="weather-save" type="button" class="adv-btn primary" data-i18n="settings.weather_save">Salva Meteo</button>
+          <button id="weather-disable" type="button" class="adv-btn danger" data-i18n="common.disable">Disabilita</button>
           <span id="weather-status" class="adv-status" role="status" aria-live="polite"></span>
         </div>
       </section>
 
-      <!-- Sezione 3: Monitoraggio Uptime Kuma -->
+      <!-- Sezione 4: Monitoraggio Uptime Kuma -->
       <section id="uptime-kuma-section" class="adv-card">
-        <h2>Monitoraggio Uptime Kuma (facoltativo)</h2>
-        <p class="adv-hint">
+        <h2 data-i18n="settings.sec_kuma">Monitoraggio Uptime Kuma (facoltativo)</h2>
+        <p class="adv-hint" data-i18n-html="settings.kuma_hint_html">
           Inserisci l'URL di una <strong>Status Page pubblica</strong> di Uptime Kuma raggiungibile da WallClock.
           Gli endpoint API verranno ricavati automaticamente e usati per la pagina Monitoraggio e gli allarmi sonori
           <code>PENDING</code> / <code>DOWN</code>.
@@ -197,16 +203,17 @@
 
         <label class="adv-toggle-row" for="kuma-enabled">
           <input type="checkbox" id="kuma-enabled">
-          <span>Abilita monitoraggio Uptime Kuma e relativi allarmi sonori</span>
+          <span data-i18n="settings.kuma_enable">Abilita monitoraggio Uptime Kuma e relativi allarmi sonori</span>
         </label>
 
         <div class="adv-field adv-kuma-url-field">
-          <label for="kuma-status-url">URL Status Page pubblica</label>
+          <label for="kuma-status-url" data-i18n="settings.kuma_url_label">URL Status Page pubblica</label>
           <input
             type="url"
             id="kuma-status-url"
             class="adv-control"
             placeholder="https://monitoring.esempio.it/status/general"
+            data-i18n-placeholder="settings.kuma_url_placeholder"
             autocomplete="off"
             spellcheck="false"
           >
@@ -214,26 +221,26 @@
 
         <div id="kuma-endpoints-preview" class="adv-kuma-preview" hidden>
           <div class="adv-kuma-preview-row">
-            <span>API config</span>
+            <span data-i18n="settings.kuma_api_config">API config</span>
             <code id="kuma-preview-config"></code>
           </div>
           <div class="adv-kuma-preview-row">
-            <span>API heartbeat</span>
+            <span data-i18n="settings.kuma_api_heartbeat">API heartbeat</span>
             <code id="kuma-preview-heartbeat"></code>
           </div>
         </div>
 
         <div class="adv-card-actions">
-          <button id="kuma-save" type="button" class="adv-btn primary">Salva Uptime Kuma</button>
-          <button id="kuma-disable" type="button" class="adv-btn danger">Disabilita</button>
+          <button id="kuma-save" type="button" class="adv-btn primary" data-i18n="settings.kuma_save">Salva Uptime Kuma</button>
+          <button id="kuma-disable" type="button" class="adv-btn danger" data-i18n="common.disable">Disabilita</button>
           <span id="kuma-status" class="adv-status" role="status" aria-live="polite"></span>
         </div>
       </section>
 
-      <!-- Sezione 3: Audio generale e volumi -->
+      <!-- Sezione 5: Audio generale e volumi -->
       <section id="audio-settings-section" class="adv-card">
-        <h2>Audio generale e volumi</h2>
-        <p class="adv-hint">
+        <h2 data-i18n="settings.sec_audio">Audio generale e volumi</h2>
+        <p class="adv-hint" data-i18n="settings.audio_hint">
           Il buzzer passivo su GPIO18 è sempre disponibile come base. Qui puoi attivare o disattivare
           i singoli eventi sonori, scegliere se usare lo speaker Bluetooth (con fallback su buzzer) oppure
           solo il buzzer, e regolare i volumi Bluetooth.
@@ -242,34 +249,34 @@
         <div class="adv-checks-grid">
           <label class="adv-toggle-row" for="audio-enabled">
             <input type="checkbox" id="audio-enabled">
-            <span>Sistema audio attivo</span>
+            <span data-i18n="settings.audio_enabled">Sistema audio attivo</span>
           </label>
           <label class="adv-toggle-row" for="audio-hourly">
             <input type="checkbox" id="audio-hourly">
-            <span>Segnale orario attivo</span>
+            <span data-i18n="settings.audio_hourly">Segnale orario attivo</span>
           </label>
           <label class="adv-toggle-row" for="audio-pending">
             <input type="checkbox" id="audio-pending">
-            <span>Allarme Uptime Kuma PENDING</span>
+            <span data-i18n="settings.audio_pending">Allarme Uptime Kuma PENDING</span>
           </label>
           <label class="adv-toggle-row" for="audio-down">
             <input type="checkbox" id="audio-down">
-            <span>Allarme Uptime Kuma DOWN</span>
+            <span data-i18n="settings.audio_down">Allarme Uptime Kuma DOWN</span>
           </label>
         </div>
 
         <div class="adv-grid adv-audio-controls">
           <div class="adv-field">
-            <label for="audio-output-mode">Modalità uscita audio</label>
+            <label for="audio-output-mode" data-i18n="settings.audio_output_mode">Modalità uscita audio</label>
             <select id="audio-output-mode" class="adv-control">
-              <option value="bluetooth">Bluetooth (con fallback buzzer GPIO18)</option>
-              <option value="buzzer">Solo buzzer passivo GPIO18</option>
+              <option value="bluetooth" data-i18n="settings.audio_output_bt">Bluetooth (con fallback buzzer GPIO18)</option>
+              <option value="buzzer" data-i18n="settings.audio_output_buzzer">Solo buzzer passivo GPIO18</option>
             </select>
           </div>
 
           <div class="adv-field">
             <label for="audio-volume">
-              <span>Volume avvisi / suoneria (BT)</span>
+              <span data-i18n="settings.audio_volume">Volume avvisi / suoneria (BT)</span>
               <strong id="audio-volume-value">--%</strong>
             </label>
             <input id="audio-volume" type="range" min="5" max="100" step="5" value="35">
@@ -277,7 +284,7 @@
 
           <div class="adv-field">
             <label for="audio-midi-gain">
-              <span>Guadagno MIDI (BT)</span>
+              <span data-i18n="settings.audio_midi_gain">Guadagno MIDI (BT)</span>
               <strong id="audio-midi-gain-value">--%</strong>
             </label>
             <input id="audio-midi-gain" type="range" min="10" max="200" step="5" value="80">
@@ -285,30 +292,30 @@
         </div>
 
         <div class="adv-card-actions adv-audio-actions">
-          <button id="audio-save" type="button" class="adv-btn primary">Salva impostazioni audio</button>
+          <button id="audio-save" type="button" class="adv-btn primary" data-i18n="settings.audio_save">Salva impostazioni audio</button>
           <span id="audio-status" class="adv-status" role="status" aria-live="polite"></span>
         </div>
       </section>
 
-      <!-- Sezione 4: Speaker Bluetooth -->
+      <!-- Sezione 6: Speaker Bluetooth -->
       <section id="bluetooth-section" class="adv-card">
         <div class="adv-card-header">
           <div>
-            <h2>Speaker Bluetooth (facoltativo)</h2>
-            <p class="adv-hint">
+            <h2 data-i18n="settings.sec_bt">Speaker Bluetooth (facoltativo)</h2>
+            <p class="adv-hint" data-i18n-html="settings.bt_hint_html">
               Metti lo speaker in modalità <em>pairing</em> e avvia una scansione per associarlo e impostarlo
               come uscita Bluetooth di WallClock, oppure gestisci i dispositivi già associati.
             </p>
           </div>
-          <button id="bt-refresh" type="button" class="adv-btn">Aggiorna stato</button>
+          <button id="bt-refresh" type="button" class="adv-btn" data-i18n="settings.bt_refresh">Aggiorna stato</button>
         </div>
 
-        <div id="bt-summary" class="adv-bt-summary">Verifica Bluetooth in corso...</div>
+        <div id="bt-summary" class="adv-bt-summary" data-i18n="settings.bt_checking">Verifica Bluetooth in corso...</div>
 
         <div class="adv-bt-subsection">
-          <h3>Dispositivi associati</h3>
+          <h3 data-i18n="settings.bt_paired_heading">Dispositivi associati</h3>
           <div id="bt-paired-list" class="adv-bt-list">
-            <p class="adv-empty">Caricamento dispositivi...</p>
+            <p class="adv-empty" data-i18n="settings.bt_loading">Caricamento dispositivi...</p>
           </div>
         </div>
 
@@ -316,59 +323,59 @@
 
         <div class="adv-bt-subsection">
           <div class="adv-card-actions">
-            <button id="bt-scan" type="button" class="adv-btn primary">Cerca speaker Bluetooth (10 s)</button>
+            <button id="bt-scan" type="button" class="adv-btn primary" data-i18n="settings.bt_scan">Cerca speaker Bluetooth (10 s)</button>
             <span id="bt-status" class="adv-status" role="status" aria-live="polite"></span>
           </div>
           <div id="bt-scan-list" class="adv-bt-list" hidden></div>
         </div>
       </section>
 
-      <!-- Sezione 5: Suoni predefiniti -->
+      <!-- Sezione 7: Suoni predefiniti -->
       <section class="adv-card">
-        <h2>Suoni predefiniti</h2>
-        <p class="adv-hint">
+        <h2 data-i18n="settings.sec_sounds">Suoni predefiniti</h2>
+        <p class="adv-hint" data-i18n-html="settings.sounds_hint_html">
           I file in <code>audio/patterns.py</code> restano sempre come suono base e di fallback.
           Nei pattern usati per eventi automatici il parametro <code>repeat</code> viene ignorato (1 esecuzione).
         </p>
 
         <div class="adv-sound-row">
-          <span class="adv-sound-label">Segnale orario (hourly)</span>
+          <span class="adv-sound-label" data-i18n="settings.sound_hourly">Segnale orario (hourly)</span>
           <select id="sound-default-hourly" class="adv-control"></select>
-          <button type="button" class="adv-btn" data-test-event="hourly">Prova</button>
+          <button type="button" class="adv-btn" data-test-event="hourly" data-i18n="common.test">Prova</button>
         </div>
 
         <div class="adv-sound-row">
-          <span class="adv-sound-label">Allarme PENDING</span>
+          <span class="adv-sound-label" data-i18n="settings.sound_pending">Allarme PENDING</span>
           <select id="sound-default-pending" class="adv-control"></select>
-          <button type="button" class="adv-btn" data-test-event="pending">Prova</button>
+          <button type="button" class="adv-btn" data-test-event="pending" data-i18n="common.test">Prova</button>
         </div>
 
         <div class="adv-sound-row">
-          <span class="adv-sound-label">Allarme DOWN</span>
+          <span class="adv-sound-label" data-i18n="settings.sound_down">Allarme DOWN</span>
           <select id="sound-default-down" class="adv-control"></select>
-          <button type="button" class="adv-btn" data-test-event="down">Prova</button>
+          <button type="button" class="adv-btn" data-test-event="down" data-i18n="common.test">Prova</button>
         </div>
       </section>
 
-      <!-- Sezione 6: Eccezioni per singola ora -->
+      <!-- Sezione 8: Eccezioni per singola ora -->
       <section class="adv-card">
         <div class="adv-card-header">
           <div>
-            <h2>Eccezioni segnale orario (00:00 – 23:00)</h2>
-            <p class="adv-hint">
+            <h2 data-i18n="settings.sec_overrides">Eccezioni segnale orario (00:00 – 23:00)</h2>
+            <p class="adv-hint" data-i18n="settings.overrides_hint">
               Le eccezioni rispettano comunque la fascia di accensione del display.
               Tocca un'ora per aggiungere o modificare l'eccezione.
             </p>
           </div>
-          <button id="override-add" type="button" class="adv-btn">+ Aggiungi eccezione</button>
+          <button id="override-add" type="button" class="adv-btn" data-i18n="settings.override_add">+ Aggiungi eccezione</button>
         </div>
 
-        <div id="hours-grid" class="adv-hours-grid" aria-label="Mappa 24 ore"></div>
+        <div id="hours-grid" class="adv-hours-grid" aria-label="Mappa 24 ore" data-i18n-aria="settings.hours_grid_aria"></div>
 
         <div id="overrides-list" class="adv-overrides-list"></div>
 
         <div class="adv-card-actions adv-save-bar">
-          <button id="sounds-save" type="button" class="adv-btn primary">Salva suoni e orari</button>
+          <button id="sounds-save" type="button" class="adv-btn primary" data-i18n="settings.sounds_save">Salva suoni e orari</button>
           <span id="sounds-status" class="adv-status" role="status" aria-live="polite"></span>
         </div>
       </section>
@@ -386,25 +393,25 @@
        aria-modal="true" aria-labelledby="override-modal-title" hidden>
     <div class="adv-modal-card">
       <div class="adv-modal-header">
-        <h3 id="override-modal-title">Eccezione oraria</h3>
-        <button id="override-modal-close" type="button" aria-label="Chiudi">×</button>
+        <h3 id="override-modal-title" data-i18n="settings.override_modal_title">Eccezione oraria</h3>
+        <button id="override-modal-close" type="button" aria-label="Chiudi" data-i18n-aria="common.close">×</button>
       </div>
       <div class="adv-modal-body">
         <label class="adv-field">
-          <span>Ora</span>
+          <span data-i18n="settings.override_hour_label">Ora</span>
           <select id="override-hour" class="adv-control"></select>
         </label>
         <label class="adv-field">
-          <span>Suono</span>
+          <span data-i18n="settings.override_sound_label">Suono</span>
           <select id="override-sound" class="adv-control"></select>
         </label>
         <p id="override-schedule-note" class="adv-hint"></p>
       </div>
       <div class="adv-modal-footer">
-        <button id="override-remove" type="button" class="adv-btn danger">Rimuovi</button>
+        <button id="override-remove" type="button" class="adv-btn danger" data-i18n="common.remove">Rimuovi</button>
         <div class="adv-modal-footer-right">
-          <button id="override-test" type="button" class="adv-btn">Prova</button>
-          <button id="override-apply" type="button" class="adv-btn primary">Applica</button>
+          <button id="override-test" type="button" class="adv-btn" data-i18n="common.test">Prova</button>
+          <button id="override-apply" type="button" class="adv-btn primary" data-i18n="common.apply">Applica</button>
         </div>
       </div>
     </div>

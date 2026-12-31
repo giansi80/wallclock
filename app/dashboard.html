@@ -3,7 +3,7 @@
    <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>WallClock</title>
+      <title data-i18n="dashboard.page_title">WallClock</title>
       <link rel="stylesheet" href="style.css">
    </head>
    <body>
@@ -27,73 +27,78 @@
          </header>
 
          <aside class="settings-panel" id="settings-panel">
-            <div class="settings-title">IMPOSTAZIONI</div>
+            <div class="settings-title" data-i18n="dashboard.settings_title">IMPOSTAZIONI</div>
             <div class="settings-label">
-               <span>Luminosità display</span>
+               <span data-i18n="dashboard.brightness_label">Luminosità display</span>
                <strong id="brightness-value">--%</strong>
             </div>
             <input id="brightness-slider" type="range" min="89" max="255" value="255">
 
             <div class="settings-label" style="margin-top:20px">
-               <span>Dimensione orologio</span>
+               <span data-i18n="dashboard.clock_size_label">Dimensione orologio</span>
             </div>
             <select id="clock-size" class="settings-select">
-               <option value="small">Piccolo</option>
-               <option value="medium">Medio</option>
-               <option value="large">Grande</option>
+               <option value="small" data-i18n="dashboard.clock_small">Piccolo</option>
+               <option value="medium" data-i18n="dashboard.clock_medium">Medio</option>
+               <option value="large" data-i18n="dashboard.clock_large">Grande</option>
             </select>
 
             <div class="settings-label" style="margin-top:20px">
-               <span>Tema dashboard</span>
+               <span data-i18n="dashboard.theme_label">Tema dashboard</span>
             </div>
             <select id="theme-mode" class="settings-select">
-               <option value="dark">Scuro</option>
-               <option value="light">Chiaro</option>
-               <option value="auto">Automatico (Alba–Tramonto)</option>
+               <option value="dark" data-i18n="dashboard.theme_dark">Scuro</option>
+               <option value="light" data-i18n="dashboard.theme_light">Chiaro</option>
+               <option value="auto" data-i18n="dashboard.theme_auto">Automatico (Alba–Tramonto)</option>
             </select>
 
             <div class="settings-label" style="margin-top:20px">
-               <span>Programmazione display e segnale orario</span>
+               <span data-i18n="dashboard.language_label">Lingua</span>
+            </div>
+            <select id="language-select" class="settings-select" aria-label="Lingua" data-i18n-aria="dashboard.language_label"></select>
+
+            <div class="settings-label" style="margin-top:20px">
+               <span data-i18n="dashboard.display_schedule_label">Programmazione display e segnale orario</span>
             </div>
 
             <label class="display-option">
                <input type="radio" name="display-mode" value="always" id="display-always">
-               Sempre acceso 24h
+               <span data-i18n="dashboard.display_always">Sempre acceso 24h</span>
             </label>
 
             <label class="display-option">
                <input type="radio" name="display-mode" value="schedule" id="display-schedule">
-               Programmazione oraria
+               <span data-i18n="dashboard.display_schedule">Programmazione oraria</span>
             </label>
 
             <div id="display-times">
                <div class="display-time-field">
-                  <div class="settings-label"><span>Dalle</span></div>
+                  <div class="settings-label"><span data-i18n="dashboard.display_from">Dalle</span></div>
                   <input type="time" id="display-on-time" class="settings-select" value="07:00">
                </div>
                <div class="display-time-field">
-                  <div class="settings-label"><span>Alle</span></div>
+                  <div class="settings-label"><span data-i18n="dashboard.display_to">Alle</span></div>
                   <input type="time" id="display-off-time" class="settings-select" value="22:00">
                </div>
             </div>
 
-            <button class="settings-button" id="display-save" style="width:100%;font-size:13px;margin-top:15px">
+            <button class="settings-button" id="display-save" style="width:100%;font-size:13px;margin-top:15px" data-i18n="dashboard.display_save">
                Salva programmazione
             </button>
             <div id="display-status" style="font-size:12px;margin-top:8px;text-align:center"></div>
 
             <a class="settings-button settings-nav-btn" href="weather.html"
-               style="width:100%;font-size:13px;margin-top:12px">
+               style="width:100%;font-size:13px;margin-top:12px" data-i18n="dashboard.nav_weather">
                Meteo locale
             </a>
 
             <a class="settings-button settings-nav-btn" href="alarms.html"
-               style="width:100%;font-size:13px;margin-top:8px">
+               style="width:100%;font-size:13px;margin-top:8px" data-i18n="dashboard.nav_alarms">
                Sveglie e Timer
             </a>
 
             <button class="settings-button" id="advanced-settings-open" type="button"
-               style="width:100%;font-size:13px;margin-top:8px">
+               style="width:100%;font-size:13px;margin-top:8px" data-i18n="dashboard.nav_advanced_settings">
                Impostazioni avanzate
             </button>
 
@@ -101,14 +106,14 @@
 
          <section class="clock-area">
             <div class="time" id="clock">--:--:--</div>
-            <div class="date" id="date">Caricamento...</div>
+            <div class="date" id="date" data-i18n="common.loading">Caricamento...</div>
             <div id="dashboard-env-row" class="dashboard-env-row" hidden>
                <a id="dashboard-weather" class="dashboard-weather" href="weather.html" hidden>
                   <span id="dashboard-weather-icon" class="dashboard-weather-icon" aria-hidden="true"></span>
                   <strong id="dashboard-weather-temp">--.- °C</strong>
                   <span id="dashboard-weather-meta">--</span>
                </a>
-               <a id="dashboard-sun" class="dashboard-sun" href="weather.html" hidden aria-label="Alba e Tramonto" title="Alba e Tramonto">
+               <a id="dashboard-sun" class="dashboard-sun" href="weather.html" hidden aria-label="Alba e Tramonto" title="Alba e Tramonto" data-i18n-aria="dashboard.sun_title" data-i18n-title="dashboard.sun_title">
                   <span class="dashboard-sun-item">
                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 2v4M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>
@@ -123,7 +128,7 @@
                      <strong id="dashboard-sunset">--:--</strong>
                   </span>
                </a>
-               <a id="dashboard-alarm" class="dashboard-alarm" href="alarms.html" hidden aria-label="Sveglie e Timer" title="Sveglie e Timer">
+               <a id="dashboard-alarm" class="dashboard-alarm" href="alarms.html" hidden aria-label="Sveglie e Timer" title="Sveglie e Timer" data-i18n-aria="dashboard.alarm_title" data-i18n-title="dashboard.alarm_title">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                      <circle cx="12" cy="13" r="8"/>
                      <path d="M12 9v4l2.5 1.5M5 3 2 6M22 6l-3-3"/>
@@ -135,15 +140,15 @@
 
          <section class="metrics">
             <div class="tile">
-               <div class="tile-label">CPU · TEMPERATURA</div>
+               <div class="tile-label" data-i18n="dashboard.tile_cpu_temp">CPU · TEMPERATURA</div>
                <div class="tile-value" id="temperature">--.- °C</div>
             </div>
             <div class="tile">
-               <div class="tile-label">CARICO CPU · 1 MIN</div>
+               <div class="tile-label" data-i18n="dashboard.tile_cpu_load">CARICO CPU · 1 MIN</div>
                <div class="tile-value" id="cpu-load">--</div>
             </div>
             <div class="tile">
-               <div class="tile-label">RAM UTILIZZATA</div>
+               <div class="tile-label" data-i18n="dashboard.tile_ram">RAM UTILIZZATA</div>
                <div class="tile-value" id="memory">--%</div>
             </div>
          </section>
@@ -155,10 +160,10 @@
            role="dialog" aria-modal="true" aria-labelledby="advanced-settings-title" hidden>
          <div class="adv-settings-card">
             <div class="adv-settings-header">
-               <h2 id="advanced-settings-title">IMPOSTAZIONI AVANZATE</h2>
-               <button id="advanced-settings-close" type="button" aria-label="Chiudi impostazioni avanzate">×</button>
+               <h2 id="advanced-settings-title" data-i18n="dashboard.adv_modal_title">IMPOSTAZIONI AVANZATE</h2>
+               <button id="advanced-settings-close" type="button" aria-label="Chiudi impostazioni avanzate" data-i18n-aria="dashboard.adv_modal_close">×</button>
             </div>
-            <iframe id="advanced-settings-frame" title="Impostazioni avanzate"></iframe>
+            <iframe id="advanced-settings-frame" title="Impostazioni avanzate" data-i18n-title="dashboard.nav_advanced_settings"></iframe>
          </div>
       </div>
 

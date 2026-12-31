@@ -5,6 +5,7 @@ import re
 import os
 import alarms_api
 import bluetooth_api
+import i18n
 import kuma_utils
 import midi_api
 import patterns_api
@@ -107,10 +108,10 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 data = json.loads(error.read().decode("utf-8"))
             except (OSError, ValueError, json.JSONDecodeError):
-                data = {"error": f"Errore servizio luminosità ({error.code})"}
+                data = {"error": i18n.t("errors.brightness_error", code=error.code)}
             self.send_json(error.code, data)
         except (URLError, OSError, ValueError, json.JSONDecodeError):
-            self.send_json(503, {"error": "Servizio luminosità non disponibile"})
+            self.send_json(503, {"error": i18n.t("errors.brightness_unavailable")})
 
     def do_GET(self):
         request_path = urlsplit(self.path).path
@@ -180,7 +181,7 @@ class Handler(SimpleHTTPRequestHandler):
                 })
                 self.send_json(200, display)
             except (OSError, json.JSONDecodeError):
-                self.send_json(500, {"error": "Impossibile leggere le impostazioni"})
+                self.send_json(500, {"error": i18n.t("errors.settings_read_error")})
             return
 
         if request_path == "/api/uptime-kuma-settings":
@@ -189,7 +190,7 @@ class Handler(SimpleHTTPRequestHandler):
                 resolved = kuma_utils.resolve_kuma_config(config)
                 self.send_json(200, resolved)
             except (OSError, json.JSONDecodeError):
-                self.send_json(500, {"error": "Impossibile leggere la configurazione Uptime Kuma"})
+                self.send_json(500, {"error": i18n.t("errors.kuma_read_error")})
             return
 
         if request_path == "/api/weather/settings":
@@ -199,14 +200,14 @@ class Handler(SimpleHTTPRequestHandler):
                 sun = weather_utils.compute_sun_times(weather_cfg["latitude"], weather_cfg["longitude"])
                 self.send_json(200, {"ok": True, "weather": weather_cfg, "sun": sun})
             except (OSError, json.JSONDecodeError):
-                self.send_json(500, {"error": "Impossibile leggere la configurazione Meteo"})
+                self.send_json(500, {"error": i18n.t("errors.weather_read_error")})
             return
 
         if request_path == "/api/weather/search":
             try:
                 params = parse_qs(urlsplit(self.path).query)
                 query = (params.get("q") or [""])[0]
-                results = weather_utils.search_locations(query)
+                results = weather_utils.search_locations(query, language=i18n.get_active_language())
                 self.send_json(200, {"ok": True, "results": results})
             except ValueError as error:
                 self.send_json(400, {"error": str(error)})
@@ -220,7 +221,17 @@ class Handler(SimpleHTTPRequestHandler):
                 theme_info = weather_utils.resolve_effective_theme(config)
                 self.send_json(200, {"ok": True, **theme_info})
             except (OSError, json.JSONDecodeError):
-                self.send_json(500, {"error": "Impossibile leggere la configurazione del tema"})
+                self.send_json(500, {"error": i18n.t("errors.theme_read_error")})
+            return
+
+        if request_path == "/api/language-settings":
+            try:
+                config = self.read_settings()
+                lang_code = i18n.resolve_language_code(config)
+                bundle = i18n.get_bundle(lang_code)
+                self.send_json(200, {"ok": True, "code": lang_code, "available": bundle["available"], "bundle": bundle})
+            except (OSError, json.JSONDecodeError):
+                self.send_json(500, {"error": i18n.t("errors.language_read_error")})
             return
 
         if request_path == "/api/screensaver-settings":
@@ -229,7 +240,7 @@ class Handler(SimpleHTTPRequestHandler):
                 ss = resolve_screensaver_settings(config)
                 self.send_json(200, {"ok": True, "screensaver": ss})
             except (OSError, json.JSONDecodeError):
-                self.send_json(500, {"error": "Impossibile leggere la configurazione del salvaschermo"})
+                self.send_json(500, {"error": i18n.t("errors.screensaver_read_error")})
             return
 
         if request_path == "/api/alarms/status":
@@ -279,6 +290,16 @@ class Handler(SimpleHTTPRequestHandler):
                 end = page.index("</footer>", start) + len("</footer>")
                 page = page[:start] + footer.strip() + page[end:]
 
+                try:
+                    lang_code = i18n.resolve_language_code(self.read_settings())
+                except (OSError, json.JSONDecodeError):
+                    lang_code = i18n.DEFAULT_LANGUAGE
+
+                page = re.sub(r'<html\b[^>]*>', f'<html lang="{lang_code}">', page, count=1)
+                i18n_bootstrap = i18n.render_client_bootstrap(lang_code)
+                if "</head>" in page:
+                    page = page.replace("</head>", f"  {i18n_bootstrap}\n</head>", 1)
+
                 page = inject_asset_versions(page)
 
                 body = page.encode("utf-8")
@@ -301,7 +322,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 256:
-                    self.send_json(400, {"error": "Dimensione richiesta non valida"})
+                    self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
                     return
 
                 raw = self.rfile.read(length).decode("utf-8").strip()
@@ -313,14 +334,14 @@ class Handler(SimpleHTTPRequestHandler):
 
                 self.proxy_brightness("POST", str(value).encode("utf-8"))
             except (ValueError, TypeError, json.JSONDecodeError):
-                self.send_json(400, {"error": "Valore luminosità non valido"})
+                self.send_json(400, {"error": i18n.t("errors.brightness_invalid")})
             return
 
         if request.path.startswith("/api/midi/"):
             try:
                 result = midi_api.handle_post(self, request)
                 if result is None:
-                    self.send_json(404, {"error": "Endpoint non trovato"})
+                    self.send_json(404, {"error": i18n.t("errors.endpoint_not_found")})
                 else:
                     self.send_json(200, result)
             except ValueError as error:
@@ -338,7 +359,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 result = patterns_api.handle_post(self, request)
                 if result is None:
-                    self.send_json(404, {"error": "Endpoint non trovato"})
+                    self.send_json(404, {"error": i18n.t("errors.endpoint_not_found")})
                 else:
                     self.send_json(200, result)
             except ValueError as error:
@@ -357,7 +378,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 result = sounds_api.handle_post(self, request)
                 if result is None:
-                    self.send_json(404, {"error": "Endpoint non trovato"})
+                    self.send_json(404, {"error": i18n.t("errors.endpoint_not_found")})
                 else:
                     self.send_json(200, result)
             except ValueError as error:
@@ -372,7 +393,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 result = alarms_api.handle_post(self, request)
                 if result is None:
-                    self.send_json(404, {"error": "Endpoint non trovato"})
+                    self.send_json(404, {"error": i18n.t("errors.endpoint_not_found")})
                 else:
                     self.send_json(200, result)
             except ValueError as error:
@@ -387,7 +408,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 result = bluetooth_api.handle_post(self, request)
                 if result is None:
-                    self.send_json(404, {"error": "Endpoint non trovato"})
+                    self.send_json(404, {"error": i18n.t("errors.endpoint_not_found")})
                 else:
                     self.send_json(200, result)
             except ValueError as error:
@@ -402,7 +423,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 4096:
-                    self.send_json(400, {"error": "Dimensione richiesta non valida"})
+                    self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
                     return
 
                 payload = json.loads(self.rfile.read(length))
@@ -423,20 +444,47 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, TypeError, json.JSONDecodeError) as error:
                 self.send_json(400, {"error": str(error)})
             except OSError:
-                self.send_json(500, {"error": "Impossibile salvare la configurazione Meteo"})
+                self.send_json(500, {"error": i18n.t("errors.weather_save_error")})
+            return
+
+        if request.path == "/api/language-settings":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 1024:
+                    self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
+                    return
+
+                payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    raise ValueError(i18n.t("errors.json_invalid"))
+
+                code = str(payload.get("code", "")).strip().lower()
+                if code not in i18n.available_codes():
+                    raise ValueError(i18n.t("errors.language_invalid", code=code))
+
+                config = self.read_settings()
+                config["language"] = {"code": code}
+                self.write_settings(config)
+
+                bundle = i18n.get_bundle(code)
+                self.send_json(200, {"ok": True, "code": code, "available": bundle["available"], "bundle": bundle})
+            except (ValueError, TypeError, json.JSONDecodeError) as error:
+                self.send_json(400, {"error": str(error)})
+            except OSError:
+                self.send_json(500, {"error": i18n.t("errors.language_save_error")})
             return
 
         if request.path == "/api/theme-settings":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 1024:
-                    self.send_json(400, {"error": "Dimensione richiesta non valida"})
+                    self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
                     return
 
                 payload = json.loads(self.rfile.read(length))
                 mode = str(payload.get("mode", "")).strip().lower()
                 if mode not in weather_utils.ALLOWED_THEME_MODES:
-                    raise ValueError("Modalità tema non valida (usare dark, light o auto)")
+                    raise ValueError(i18n.t("errors.theme_invalid"))
 
                 config = self.read_settings()
                 config["theme"] = {"mode": mode}
@@ -447,27 +495,27 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, TypeError, json.JSONDecodeError) as error:
                 self.send_json(400, {"error": str(error)})
             except OSError:
-                self.send_json(500, {"error": "Impossibile salvare il tema"})
+                self.send_json(500, {"error": i18n.t("errors.theme_save_error")})
             return
 
         if request.path == "/api/screensaver-settings":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 1024:
-                    self.send_json(400, {"error": "Dimensione richiesta non valida"})
+                    self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
                     return
 
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict):
-                    raise ValueError("Formato JSON non valido")
+                    raise ValueError(i18n.t("errors.json_invalid"))
 
                 try:
                     timeout_minutes = int(payload.get("timeout_minutes", 5))
                 except (TypeError, ValueError) as error:
-                    raise ValueError("Tempo di inattività non valido") from error
+                    raise ValueError(i18n.t("errors.screensaver_timeout_invalid")) from error
 
                 if not (1 <= timeout_minutes <= 120):
-                    raise ValueError("Il tempo di inattività deve essere compreso tra 1 e 120 minuti")
+                    raise ValueError(i18n.t("errors.screensaver_timeout_range"))
 
                 clean = {
                     "enabled": bool(payload.get("enabled", False)),
@@ -484,14 +532,14 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, TypeError, json.JSONDecodeError) as error:
                 self.send_json(400, {"error": str(error)})
             except OSError:
-                self.send_json(500, {"error": "Impossibile salvare le impostazioni del salvaschermo"})
+                self.send_json(500, {"error": i18n.t("errors.screensaver_save_error")})
             return
 
         if request.path == "/api/uptime-kuma-settings":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 4096:
-                    self.send_json(400, {"error": "Dimensione richiesta non valida"})
+                    self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
                     return
 
                 payload = json.loads(self.rfile.read(length))
@@ -528,17 +576,17 @@ class Handler(SimpleHTTPRequestHandler):
             except (ValueError, TypeError, json.JSONDecodeError) as error:
                 self.send_json(400, {"error": str(error)})
             except OSError:
-                self.send_json(500, {"error": "Impossibile salvare la configurazione Uptime Kuma"})
+                self.send_json(500, {"error": i18n.t("errors.kuma_save_error")})
             return
 
         if urlsplit(self.path).path != "/api/display-settings":
-            self.send_json(404, {"error": "Endpoint non trovato"})
+            self.send_json(404, {"error": i18n.t("errors.endpoint_not_found")})
             return
 
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4096:
-                self.send_json(400, {"error": "Dimensione richiesta non valida"})
+                self.send_json(400, {"error": i18n.t("errors.request_size_invalid")})
                 return
 
             payload = json.loads(self.rfile.read(length))
@@ -547,14 +595,14 @@ class Handler(SimpleHTTPRequestHandler):
             off_time = payload.get("off_time")
 
             if mode not in ("always", "schedule"):
-                raise ValueError("Modalità non valida")
+                raise ValueError(i18n.t("errors.display_mode_invalid"))
 
             for value in (on_time, off_time):
                 if not isinstance(value, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
-                    raise ValueError("Formato orario non valido")
+                    raise ValueError(i18n.t("errors.display_time_invalid"))
 
             if mode == "schedule" and on_time == off_time:
-                raise ValueError("Gli orari di accensione e spegnimento devono essere diversi")
+                raise ValueError(i18n.t("errors.display_times_same"))
 
             config = self.read_settings()
             config["display"] = {
@@ -570,7 +618,7 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self.send_json(400, {"error": str(error)})
         except OSError:
-            self.send_json(500, {"error": "Impossibile salvare le impostazioni"})
+            self.send_json(500, {"error": i18n.t("errors.settings_save_error")})
 
     def translate_path(self, path):
         if urlsplit(path).path == "/data.json":

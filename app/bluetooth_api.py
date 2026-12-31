@@ -11,6 +11,8 @@ import threading
 import time
 from pathlib import Path
 
+import i18n
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = PROJECT_DIR / "audio" / "config.json"
 
@@ -35,7 +37,7 @@ def _strip_ansi(text):
 
 def _validate_mac(mac):
     if not isinstance(mac, str) or not MAC_RE.fullmatch(mac.strip()):
-        raise ValueError("Indirizzo MAC Bluetooth non valido.")
+        raise ValueError(i18n.t("errors.bt_mac_invalid"))
     return mac.strip().upper()
 
 
@@ -84,9 +86,9 @@ def _run_bt(args, timeout=10):
         )
         return result.returncode, _strip_ansi(result.stdout), _strip_ansi(result.stderr)
     except FileNotFoundError as error:
-        raise RuntimeError("Comando bluetoothctl non disponibile sul sistema.") from error
+        raise RuntimeError(i18n.t("errors.bt_cli_missing")) from error
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError("Operazione Bluetooth scaduta (timeout).") from error
+        raise RuntimeError(i18n.t("errors.bt_timeout")) from error
 
 
 def _list_bluealsa_a2dp_macs():
@@ -359,13 +361,13 @@ def scan_devices(payload):
         try:
             duration = int(payload["duration"])
         except (TypeError, ValueError) as error:
-            raise ValueError("Durata scansione non valida.") from error
+            raise ValueError(i18n.t("errors.bt_scan_duration_invalid")) from error
         duration = max(5, min(15, duration))
 
     with BT_LOCK:
         controller = _parse_controller_info()
         if not controller["available"]:
-            raise RuntimeError("Adattatore Bluetooth non rilevato sul Raspberry Pi.")
+            raise RuntimeError(i18n.t("errors.bt_no_adapter"))
         if not controller["powered"]:
             _run_bt(["power", "on"], timeout=5)
 
@@ -406,7 +408,7 @@ def pair_device(payload):
     with BT_LOCK:
         controller = _parse_controller_info()
         if not controller["available"]:
-            raise RuntimeError("Adattatore Bluetooth non rilevato.")
+            raise RuntimeError(i18n.t("errors.bt_no_adapter"))
 
         _interactive_pair_and_connect(mac)
         a2dp_ready = _wait_for_a2dp(mac, timeout_seconds=4.0)
@@ -414,9 +416,7 @@ def pair_device(payload):
         info = _get_device_info(mac, mac, a2dp_macs=a2dp_macs, selected_mac=mac if select_after else "")
 
         if not info["paired"]:
-            raise RuntimeError(
-                "Associazione non riuscita. Verifica che lo speaker sia in modalità pairing e riprova."
-            )
+            raise RuntimeError(i18n.t("errors.bt_pair_failed"))
 
         if select_after:
             config = _load_audio_config()
@@ -425,14 +425,11 @@ def pair_device(payload):
             _save_audio_config(config)
 
         if info["connected"] and a2dp_ready:
-            message = f"Speaker '{info['name']}' associato, connesso e pronto (A2DP)."
+            message = i18n.t("errors.bt_pair_connected_a2dp", name=info["name"])
         elif info["connected"]:
-            message = f"Dispositivo '{info['name']}' associato e connesso."
+            message = i18n.t("errors.bt_pair_connected", name=info["name"])
         else:
-            message = (
-                f"Dispositivo '{info['name']}' associato e salvato, "
-                "ma non ancora connesso. Premi Connetti o riaccendi lo speaker."
-            )
+            message = i18n.t("errors.bt_pair_saved_only", name=info["name"])
 
         status = get_bluetooth_status()
         status["message"] = message
@@ -446,7 +443,7 @@ def select_device(payload):
     with BT_LOCK:
         info = _get_device_info(mac)
         if not info["paired"]:
-            raise ValueError("Il dispositivo non è associato. Esegui prima l'associazione.")
+            raise ValueError(i18n.t("errors.bt_not_paired"))
 
         if connect_now and not info["connected"]:
             _run_bt(["trust", mac], timeout=5)
@@ -459,7 +456,7 @@ def select_device(payload):
         _save_audio_config(config)
 
         status = get_bluetooth_status()
-        status["message"] = f"Speaker attivo impostato su '{info['name']}' ({mac})."
+        status["message"] = i18n.t("errors.bt_selected", name=info["name"], mac=mac)
         return status
 
 
@@ -475,14 +472,14 @@ def connect_device(payload):
 
         if not info["connected"]:
             detail = (err or out or "").strip().splitlines()
-            reason = detail[-1] if detail else "dispositivo non raggiungibile"
-            raise RuntimeError(f"Connessione non riuscita ({reason}).")
+            reason = detail[-1] if detail else i18n.t("errors.bt_unreachable")
+            raise RuntimeError(i18n.t("errors.bt_connect_failed", reason=reason))
 
         status = get_bluetooth_status()
         status["message"] = (
-            f"'{info['name']}' connesso (A2DP pronto)."
+            i18n.t("errors.bt_connected_a2dp", name=info["name"])
             if a2dp_ready
-            else f"'{info['name']}' connesso."
+            else i18n.t("errors.bt_connected", name=info["name"])
         )
         return status
 
@@ -493,7 +490,7 @@ def disconnect_device(payload):
     with BT_LOCK:
         _run_bt(["disconnect", mac], timeout=8)
         status = get_bluetooth_status()
-        status["message"] = f"Dispositivo {mac} disconnesso."
+        status["message"] = i18n.t("errors.bt_disconnected", mac=mac)
         return status
 
 
@@ -504,7 +501,7 @@ def remove_device(payload):
         _run_bt(["disconnect", mac], timeout=6)
         rc, out, err = _run_bt(["remove", mac], timeout=8)
         if rc != 0 and "not available" not in (out + err).lower():
-            raise RuntimeError("Impossibile rimuovere il dispositivo Bluetooth.")
+            raise RuntimeError(i18n.t("errors.bt_remove_failed"))
 
         config = _load_audio_config()
         if str(config.get("bluetooth_device") or "").strip().upper() == mac:
@@ -512,7 +509,7 @@ def remove_device(payload):
             _save_audio_config(config)
 
         status = get_bluetooth_status()
-        status["message"] = f"Dispositivo {mac} rimosso."
+        status["message"] = i18n.t("errors.bt_removed", mac=mac)
         return status
 
 
@@ -520,16 +517,16 @@ def read_json(handler):
     try:
         length = int(handler.headers.get("Content-Length", "0"))
     except (TypeError, ValueError) as error:
-        raise ValueError("Dimensione richiesta non valida.") from error
+        raise ValueError(i18n.t("errors.request_size_invalid")) from error
 
     if length == 0:
         return {}
     if length < 0 or length > MAX_JSON_SIZE:
-        raise ValueError("Dimensione richiesta non valida.")
+        raise ValueError(i18n.t("errors.request_size_invalid"))
 
     payload = json.loads(handler.rfile.read(length))
     if not isinstance(payload, dict):
-        raise ValueError("Formato JSON non valido.")
+        raise ValueError(i18n.t("errors.json_invalid"))
     return payload
 
 

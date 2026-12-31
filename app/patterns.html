@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <title>WallClock · Patterns</title>
+  <title data-i18n="patterns.page_title">WallClock · Patterns</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="patterns.css">
   <script src="patterns.js" defer></script>
@@ -19,32 +19,32 @@
     <main class="patterns-main">
       <section class="patterns-heading">
         <div>
-          <h1>PATTERNS SONORI</h1>
-          <p>Sequenze (.txt) con loop, BPM, accordi, SWEEP e TRILL</p>
+          <h1 data-i18n="patterns.title">PATTERNS SONORI</h1>
+          <p data-i18n="patterns.subtitle">Sequenze (.txt) con loop, BPM, accordi, SWEEP e TRILL</p>
         </div>
 
         <div class="patterns-playback">
-          <span id="patterns-playback-status">Nessuna riproduzione</span>
-          <button id="patterns-stop" type="button" disabled>STOP</button>
+          <span id="patterns-playback-status" data-i18n="patterns.playback_idle">Nessuna riproduzione</span>
+          <button id="patterns-stop" type="button" data-i18n="common.stop" disabled>STOP</button>
         </div>
       </section>
 
       <div id="patterns-speaker-warning" class="patterns-speaker-warning"
            role="alert" hidden>
-        <strong>Speaker Bluetooth non disponibile</strong>
-        <span>Il pulsante BT è disabilitato finché lo speaker non è connesso. Il buzzer GPIO18 resta sempre utilizzabile.</span>
+        <strong data-i18n="patterns.speaker_warning_title">Speaker Bluetooth non disponibile</strong>
+        <span data-i18n="patterns.speaker_warning_desc">Il pulsante BT è disabilitato finché lo speaker non è connesso. Il buzzer GPIO18 resta sempre utilizzabile.</span>
       </div>
 
       <section class="patterns-toolbar">
         <label class="patterns-loop-toggle" for="patterns-loop">
           <input id="patterns-loop" type="checkbox">
-          <span>Loop continuo</span>
+          <span data-i18n="patterns.loop_toggle">Loop continuo</span>
         </label>
 
         <div class="patterns-actions">
-          <button id="patterns-new" type="button">+ Nuovo</button>
-          <button id="patterns-refresh" type="button">Aggiorna</button>
-          <button id="patterns-upload" type="button">+ Carica (.txt)</button>
+          <button id="patterns-new" type="button" data-i18n="patterns.btn_new">+ Nuovo</button>
+          <button id="patterns-refresh" type="button" data-i18n="common.refresh">Aggiorna</button>
+          <button id="patterns-upload" type="button" data-i18n="patterns.btn_upload">+ Carica (.txt)</button>
           <input id="patterns-file-input" type="file"
                  accept=".txt,text/plain"
                  multiple hidden>
@@ -53,13 +53,13 @@
 
       <section class="patterns-content">
         <div class="patterns-list-header">
-          <span>Pattern</span>
-          <span>Dettagli</span>
-          <span>Azioni</span>
+          <span data-i18n="patterns.col_pattern">Pattern</span>
+          <span data-i18n="patterns.col_details">Dettagli</span>
+          <span data-i18n="patterns.col_actions">Azioni</span>
         </div>
 
         <div id="patterns-list" aria-live="polite">
-          <p class="patterns-loading">Caricamento patterns...</p>
+          <p class="patterns-loading" data-i18n="patterns.loading">Caricamento patterns...</p>
         </div>
       </section>
 
@@ -79,20 +79,20 @@
        aria-modal="true" aria-labelledby="pattern-editor-title" hidden>
     <div class="pattern-modal-card">
       <div class="pattern-modal-header">
-        <h2 id="pattern-editor-title">Nuovo pattern</h2>
+        <h2 id="pattern-editor-title" data-i18n="patterns.editor_new_title">Nuovo pattern</h2>
         <button id="pattern-editor-close" type="button"
-                aria-label="Chiudi editor">×</button>
+                aria-label="Chiudi editor" data-i18n-aria="patterns.editor_close_aria">×</button>
       </div>
 
       <div class="pattern-modal-body">
         <label class="pattern-field">
-          <span>Nome file (.txt)</span>
+          <span data-i18n="patterns.editor_filename_label">Nome file (.txt)</span>
           <input id="pattern-editor-filename" type="text"
-                 placeholder="es. sirena.txt" autocomplete="off"
+                 placeholder="es. sirena.txt" data-i18n-placeholder="patterns.editor_filename_placeholder" autocomplete="off"
                  autocapitalize="off" spellcheck="false">
         </label>
 
-        <div class="pattern-snippets" aria-label="Inserimento rapido">
+        <div class="pattern-snippets" aria-label="Inserimento rapido" data-i18n-aria="patterns.editor_snippets_aria">
           <button type="button" data-insert="bpm = 120&#10;">BPM</button>
           <button type="button" data-insert="repeat = 2&#10;">repeat</button>
           <button type="button" data-insert="REST 200ms&#10;">REST</button>
@@ -107,17 +107,18 @@
         <textarea id="pattern-editor-text" rows="9"
                   spellcheck="false" autocomplete="off"
                   autocapitalize="off"
-                  placeholder="name = Mio pattern&#10;2000Hz 120ms&#10;REST 80ms&#10;2500Hz 120ms"></textarea>
+                  placeholder="name = Mio pattern&#10;2000Hz 120ms&#10;REST 80ms&#10;2500Hz 120ms"
+                  data-i18n-placeholder="patterns.editor_text_placeholder"></textarea>
 
         <p id="pattern-editor-status" class="pattern-editor-status"
            role="status" aria-live="polite"></p>
       </div>
 
       <div class="pattern-modal-footer">
-        <button id="pattern-editor-validate" type="button">Verifica</button>
+        <button id="pattern-editor-validate" type="button" data-i18n="patterns.btn_validate">Verifica</button>
         <div class="pattern-modal-footer-right">
-          <button id="pattern-editor-cancel" type="button">Annulla</button>
-          <button id="pattern-editor-save" type="button" class="primary">Salva</button>
+          <button id="pattern-editor-cancel" type="button" data-i18n="common.cancel">Annulla</button>
+          <button id="pattern-editor-save" type="button" class="primary" data-i18n="common.save">Salva</button>
         </div>
       </div>
     </div>

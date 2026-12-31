@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <title>WALLCLOCK · Monitoring</title>
+  <title data-i18n="monitoring.page_title">WALLCLOCK · Monitoring</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="monitoring.css">
 </head>
@@ -17,23 +17,23 @@
     <section class="monitoring-section">
       <div class="monitoring-heading">
         <div>
-          <h1>MONITORING</h1>
-          <p>Stato dei servizi · Uptime Kuma</p>
+          <h1 data-i18n="monitoring.title">MONITORING</h1>
+          <p data-i18n="monitoring.subtitle">Stato dei servizi · Uptime Kuma</p>
         </div>
-        <span id="monitoring-source-time">Aggiornamento...</span>
+        <span id="monitoring-source-time" data-i18n="header.updating">Aggiornamento...</span>
       </div>
 
       <div id="kuma-summary" class="monitoring-summary">
         <div class="summary-item">
-          <span class="summary-label">MONITOR</span>
+          <span class="summary-label" data-i18n="monitoring.summary_monitors">MONITOR</span>
           <strong id="kuma-total">--</strong>
         </div>
         <div class="summary-item">
-          <span class="summary-label">ONLINE</span>
+          <span class="summary-label" data-i18n="monitoring.summary_online">ONLINE</span>
           <strong class="status-up" id="kuma-up">--</strong>
         </div>
         <div class="summary-item">
-          <span class="summary-label">PROBLEMI</span>
+          <span class="summary-label" data-i18n="monitoring.summary_problems">PROBLEMI</span>
           <strong class="status-down" id="kuma-problems">--</strong>
         </div>
       </div>
@@ -42,8 +42,8 @@
 
       <section id="kuma-setup" class="monitoring-setup" hidden>
         <div class="setup-header">
-          <h2 id="kuma-setup-title">Monitoraggio Uptime Kuma non configurato</h2>
-          <p id="kuma-setup-subtitle">
+          <h2 id="kuma-setup-title" data-i18n="monitoring.setup_title_unconfigured">Monitoraggio Uptime Kuma non configurato</h2>
+          <p id="kuma-setup-subtitle" data-i18n-html="monitoring.setup_subtitle_unconfigured_html">
             Questa sezione è facoltativa. Per attivarla è necessario un server Uptime Kuma
             raggiungibile da WallClock con una <strong>Status Page pubblica</strong>.
           </p>
@@ -51,45 +51,45 @@
 
         <ol class="setup-steps">
           <li>
-            <strong>Pubblica una Status Page su Uptime Kuma</strong>
-            <span>Accedi a Uptime Kuma, vai su <em>Status Pages</em>, creane una (o usane una esistente) e aggiungi i monitor che vuoi tenere sotto controllo.</span>
+            <strong data-i18n="monitoring.setup_step1_title">Pubblica una Status Page su Uptime Kuma</strong>
+            <span data-i18n-html="monitoring.setup_step1_desc_html">Accedi a Uptime Kuma, vai su <em>Status Pages</em>, creane una (o usane una esistente) e aggiungi i monitor che vuoi tenere sotto controllo.</span>
           </li>
           <li>
-            <strong>Copia l'URL pubblico della pagina</strong>
-            <span>Apri la Status Page pubblica e copia il suo indirizzo completo (ad esempio <code>https://monitoring.esempio.it/status/general</code>).</span>
+            <strong data-i18n="monitoring.setup_step2_title">Copia l'URL pubblico della pagina</strong>
+            <span data-i18n-html="monitoring.setup_step2_desc_html">Apri la Status Page pubblica e copia il suo indirizzo completo (ad esempio <code>https://monitoring.esempio.it/status/general</code>).</span>
           </li>
           <li>
-            <strong>Inserisci l'URL nelle Impostazioni avanzate</strong>
-            <span>Abilita <em>Monitoraggio Uptime Kuma</em>, incolla l'URL e premi <em>Salva Uptime Kuma</em>. WallClock ricaverà automaticamente gli endpoint API.</span>
+            <strong data-i18n="monitoring.setup_step3_title">Inserisci l'URL nelle Impostazioni avanzate</strong>
+            <span data-i18n-html="monitoring.setup_step3_desc_html">Abilita <em>Monitoraggio Uptime Kuma</em>, incolla l'URL e premi <em>Salva Uptime Kuma</em>. WallClock ricaverà automaticamente gli endpoint API.</span>
           </li>
         </ol>
 
         <div class="setup-example">
-          <div class="setup-example-title">Esempio di conversione automatica</div>
+          <div class="setup-example-title" data-i18n="monitoring.setup_example_title">Esempio di conversione automatica</div>
           <div class="setup-example-row">
-            <span class="setup-example-label">URL inserito</span>
-            <code>https://monitoring.esempio.it/status/general</code>
+            <span class="setup-example-label" data-i18n="monitoring.setup_example_url">URL inserito</span>
+            <code>https://monitoring.example.com/status/general</code>
           </div>
           <div class="setup-example-row">
-            <span class="setup-example-label">API config</span>
-            <code>https://monitoring.esempio.it/api/status-page/general</code>
+            <span class="setup-example-label" data-i18n="monitoring.setup_example_config">API config</span>
+            <code>https://monitoring.example.com/api/status-page/general</code>
           </div>
           <div class="setup-example-row">
-            <span class="setup-example-label">API heartbeat</span>
-            <code>https://monitoring.esempio.it/api/status-page/heartbeat/general</code>
+            <span class="setup-example-label" data-i18n="monitoring.setup_example_heartbeat">API heartbeat</span>
+            <code>https://monitoring.example.com/api/status-page/heartbeat/general</code>
           </div>
         </div>
 
         <div class="setup-actions">
-          <a href="settings.html#uptime-kuma-section" class="setup-btn">Apri Impostazioni avanzate</a>
-          <span class="setup-note">
+          <a href="settings.html#uptime-kuma-section" class="setup-btn" data-i18n="common.open_advanced_settings">Apri Impostazioni avanzate</a>
+          <span class="setup-note" data-i18n="monitoring.setup_note">
             Finché non è configurato, l'orologio, la diagnostica, la suoneria oraria, i MIDI e i pattern funzionano normalmente.
           </span>
         </div>
       </section>
 
       <div id="kuma-services" class="monitoring-grid">
-        <div class="monitoring-empty">Caricamento monitor...</div>
+        <div class="monitoring-empty" data-i18n="monitoring.loading">Caricamento monitor...</div>
       </div>
     </section>
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <title>WALLCLOCK · Diagnostica e Monitoraggio</title>
+  <title data-i18n="diagnostics.page_title">WALLCLOCK · Diagnostica e Monitoraggio</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="diagnostics.css">
 </head>
@@ -41,43 +41,43 @@
 
      <section class="diag-section diag-system-section">
         <div class="diag-section-heading">
-           <h2>SISTEMA E RISORSE</h2>
+           <h2 data-i18n="diagnostics.section_system">SISTEMA E RISORSE</h2>
         </div>
         <div class="diagnostics-overview">
            <article class="diag-card hardware-card">
-              <div class="diag-card-title">HARDWARE</div>
+              <div class="diag-card-title" data-i18n="diagnostics.card_hardware">HARDWARE</div>
               <div class="diag-main-value" id="hardware-model">--</div>
               <div class="diag-detail" id="hardware-host">Hostname: --</div>
               <div class="diag-detail" id="hardware-arch">Architettura: --</div>
 
               <div class="hardware-stats">
                 <div class="hardware-stat hardware-temperature">
-                  <span class="hardware-stat-label">TEMPERATURA CPU</span>
+                  <span class="hardware-stat-label" data-i18n="diagnostics.cpu_temp">TEMPERATURA CPU</span>
                   <strong id="hardware-temperature">--</strong>
                 </div>
                 <div class="hardware-stat">
-                  <span class="hardware-stat-label">FREQUENZA CPU</span>
+                  <span class="hardware-stat-label" data-i18n="diagnostics.cpu_freq">FREQUENZA CPU</span>
                   <strong id="hardware-frequency">--</strong>
                 </div>
                 <div class="hardware-stat hardware-memory">
-                  <span class="hardware-stat-label">MEMORIA RAM</span>
+                  <span class="hardware-stat-label" data-i18n="diagnostics.ram_memory">MEMORIA RAM</span>
                   <strong id="hardware-memory">--</strong>
                   <div class="diag-detail" id="hardware-memory-detail">--</div>
                 </div>
                 <div class="hardware-stat hardware-load">
-                  <span class="hardware-stat-label">CARICO CPU · 1 / 5 / 15 MIN</span>
+                  <span class="hardware-stat-label" data-i18n="diagnostics.cpu_load">CARICO CPU · 1 / 5 / 15 MIN</span>
                   <strong id="hardware-load">--</strong>
                 </div>
               </div>
 
               <div class="hardware-throttling">
-                <span class="hardware-stat-label">ALIMENTAZIONE E TEMPERATURA</span>
-                <div id="hardware-throttling-current" class="diag-detail">Verifica in corso...</div>
+                <span class="hardware-stat-label" data-i18n="diagnostics.power_temp">ALIMENTAZIONE E TEMPERATURA</span>
+                <div id="hardware-throttling-current" class="diag-detail" data-i18n="diagnostics.checking">Verifica in corso...</div>
                 <div id="hardware-throttling-history" class="diag-detail">--</div>
               </div>
            </article>
             <article class="diag-card">
-              <div class="diag-card-title">SISTEMA OPERATIVO</div>
+              <div class="diag-card-title" data-i18n="diagnostics.card_os">SISTEMA OPERATIVO</div>
               <div class="diag-main-value" id="software-os">--</div>
               <div class="diag-detail" id="software-kernel">Kernel: --</div>
               <div class="diag-detail" id="software-python">Python: --</div>
@@ -95,7 +95,7 @@
               <div class="diag-detail" id="network-ipv6">IPv6: --</div>
             </article>
             <article class="diag-card">
-              <div class="diag-card-title">ARCHIVIAZIONE</div>
+              <div class="diag-card-title" data-i18n="diagnostics.card_storage">ARCHIVIAZIONE</div>
               <div class="diag-main-value" id="storage-used">--</div>
               <div class="diag-detail" id="storage-detail">--</div>
               <div class="storage-bar"><span id="storage-bar-fill"></span></div>
@@ -106,22 +106,22 @@
 
       <section class="diag-section">
         <div class="diag-section-heading">
-          <h2>REPOSITORY APT</h2>
+          <h2 data-i18n="diagnostics.section_apt">REPOSITORY APT</h2>
           <span id="apt-repository-summary" class="diag-summary">--</span>
         </div>
 
         <div id="apt-repositories" class="diag-apt-list">
-          <div class="diag-empty">Caricamento repository...</div>
+          <div class="diag-empty" data-i18n="diagnostics.apt_loading">Caricamento repository...</div>
         </div>
       </section>
 
     <section class="diag-section">
       <div class="diag-section-heading">
-        <h2>SERVIZI WALLCLOCK</h2>
+        <h2 data-i18n="diagnostics.section_services">SERVIZI WALLCLOCK</h2>
         <span id="service-summary" class="diag-summary">--</span>
       </div>
       <div id="wallclock-services" class="diag-service-grid">
-        <div class="diag-empty">Caricamento servizi...</div>
+        <div class="diag-empty" data-i18n="diagnostics.services_loading">Caricamento servizi...</div>
       </div>
     </section>
 

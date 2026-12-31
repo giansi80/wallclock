@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101820">
-  <title>WALLCLOCK · Meteo locale</title>
+  <title data-i18n="weather.page_title">WALLCLOCK · Meteo locale</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="weather.css">
 </head>
@@ -17,10 +17,10 @@
     <section class="weather-section">
       <div class="weather-heading">
         <div>
-          <h1>METEO LOCALE</h1>
-          <p id="weather-location-subtitle">Open-Meteo · Previsioni locali</p>
+          <h1 data-i18n="weather.title">METEO LOCALE</h1>
+          <p id="weather-location-subtitle" data-i18n="weather.subtitle_default">Open-Meteo · Previsioni locali</p>
         </div>
-        <span id="weather-source-time">Aggiornamento...</span>
+        <span id="weather-source-time" data-i18n="header.updating">Aggiornamento...</span>
       </div>
 
       <div id="weather-warning" class="weather-warning" hidden></div>
@@ -28,8 +28,8 @@
       <!-- Guida quando il meteo è disabilitato o non configurato -->
       <section id="weather-setup" class="weather-setup" hidden>
         <div class="setup-header">
-          <h2 id="weather-setup-title">Meteo locale non configurato</h2>
-          <p id="weather-setup-subtitle">
+          <h2 id="weather-setup-title" data-i18n="weather.setup_title_unconfigured">Meteo locale non configurato</h2>
+          <p id="weather-setup-subtitle" data-i18n-html="weather.setup_subtitle_unconfigured_html">
             Questa sezione è facoltativa e utilizza il servizio gratuito <strong>Open-Meteo</strong>
             senza alcuna API key né registrazione.
           </p>
@@ -37,22 +37,22 @@
 
         <ol class="setup-steps">
           <li>
-            <strong>Apri le Impostazioni avanzate</strong>
-            <span>Vai alla sezione <em>Meteo locale e località</em>.</span>
+            <strong data-i18n="weather.setup_step1_title">Apri le Impostazioni avanzate</strong>
+            <span data-i18n-html="weather.setup_step1_desc_html">Vai alla sezione <em>Meteo locale e località</em>.</span>
           </li>
           <li>
-            <strong>Cerca e seleziona la tua città</strong>
-            <span>Digita il nome della località (esempio: <code>Milano</code> o <code>Roma</code>), premi <em>Cerca</em> e seleziona il risultato corrispondente.</span>
+            <strong data-i18n="weather.setup_step2_title">Cerca e seleziona la tua città</strong>
+            <span data-i18n-html="weather.setup_step2_desc_html">Digita il nome della località (esempio: <code>Milano</code> o <code>Roma</code>), premi <em>Cerca</em> e seleziona il risultato corrispondente.</span>
           </li>
           <li>
-            <strong>Abilita e salva</strong>
-            <span>Spunta <em>Abilita Meteo locale</em> e premi <em>Salva Meteo</em>. La stessa località abilita anche il <strong>Tema automatico Alba–Tramonto</strong>.</span>
+            <strong data-i18n="weather.setup_step3_title">Abilita e salva</strong>
+            <span data-i18n-html="weather.setup_step3_desc_html">Spunta <em>Abilita Meteo locale</em> e premi <em>Salva Meteo</em>. La stessa località abilita anche il <strong>Tema automatico Alba–Tramonto</strong>.</span>
           </li>
         </ol>
 
         <div class="setup-actions">
-          <a href="settings.html#weather-section" class="setup-btn">Apri Impostazioni avanzate</a>
-          <span class="setup-note">
+          <a href="settings.html#weather-section" class="setup-btn" data-i18n="common.open_advanced_settings">Apri Impostazioni avanzate</a>
+          <span class="setup-note" data-i18n="weather.setup_note">
             Finché è disabilitato, WallClock non effettua alcuna richiesta esterna verso Open-Meteo.
           </span>
         </div>
@@ -66,16 +66,16 @@
             <div>
               <div id="weather-temp" class="weather-temp">--.- °C</div>
               <div id="weather-desc" class="weather-desc">--</div>
-              <div id="weather-minmax" class="weather-minmax">Min --° · Max --° · Percepita --°</div>
+              <div id="weather-minmax" class="weather-minmax">Min --° · Max --°</div>
             </div>
           </div>
           <div class="weather-sun-box">
             <div class="weather-sun-row">
-              <span class="weather-sun-label">ALBA</span>
+              <span class="weather-sun-label" data-i18n="weather.sunrise">ALBA</span>
               <strong id="weather-sunrise">--:--</strong>
             </div>
             <div class="weather-sun-row">
-              <span class="weather-sun-label">TRAMONTO</span>
+              <span class="weather-sun-label" data-i18n="weather.sunset">TRAMONTO</span>
               <strong id="weather-sunset">--:--</strong>
             </div>
           </div>
@@ -83,30 +83,30 @@
 
         <div class="weather-metrics">
           <div class="weather-metric">
-            <span class="weather-metric-label">UMIDITÀ</span>
+            <span class="weather-metric-label" data-i18n="weather.humidity">UMIDITÀ</span>
             <strong id="weather-humidity">--%</strong>
           </div>
           <div class="weather-metric">
-            <span class="weather-metric-label">VENTO</span>
+            <span class="weather-metric-label" data-i18n="weather.wind">VENTO</span>
             <strong id="weather-wind">-- km/h</strong>
           </div>
           <div class="weather-metric">
-            <span class="weather-metric-label">PRESSIONE</span>
+            <span class="weather-metric-label" data-i18n="weather.pressure">PRESSIONE</span>
             <strong id="weather-pressure">-- hPa</strong>
           </div>
           <div class="weather-metric">
-            <span class="weather-metric-label">PRECIPITAZIONI</span>
+            <span class="weather-metric-label" data-i18n="weather.precipitation">PRECIPITAZIONI</span>
             <strong id="weather-precip">-- mm</strong>
           </div>
         </div>
 
         <section class="weather-block">
-          <h2>PROSSIME 12 ORE</h2>
+          <h2 data-i18n="weather.next_12h">PROSSIME 12 ORE</h2>
           <div id="weather-hourly" class="weather-hourly-strip"></div>
         </section>
 
         <section class="weather-block">
-          <h2>PROSSIMI 5 GIORNI</h2>
+          <h2 data-i18n="weather.next_5d">PROSSIMI 5 GIORNI</h2>
           <div id="weather-daily" class="weather-daily-grid"></div>
         </section>
       </div>
