@@ -8,6 +8,36 @@ WallClock integra orologio, telemetria e diagnostica del Raspberry Pi, gestione 
 
 ---
 
+## Galleria
+
+### Hardware e cablaggio
+
+| Vista frontale (display DSI 5") | Vista posteriore (Raspberry Pi 5 + Waveshare PoE HAT) |
+| :---: | :---: |
+| ![Vista frontale WallClock](docs/images/01.front_hw.jpg) | ![Vista posteriore hardware](docs/images/02.rear_hw.png) |
+
+| Modulo buzzer passivo MH-FMD | Collegamento GPIO (Pin 1, 6, 12) | Cablaggio pin `GND`, `I/O`, `VCC` |
+| :---: | :---: | :---: |
+| ![Modulo buzzer passivo MH-FMD](docs/images/08-buzzer.jpg) | ![Collegamento GPIO Raspberry Pi 5](docs/images/03.wiring_hw.jpg) | ![Cablaggio sul modulo buzzer](docs/images/04.wiring_hw.jpg) |
+
+### Interfaccia web
+
+| Dashboard (tema scuro) | Monitoraggio Uptime Kuma |
+| :---: | :---: |
+| ![Dashboard tema scuro](docs/images/09.dashboard-dark.png) | ![Monitoraggio Uptime Kuma](docs/images/10.monitoring-dark.png) |
+
+| Diagnostica di sistema | Meteo locale |
+| :---: | :---: |
+| ![Diagnostica di sistema](docs/images/11.diagnostic-dark.png) | ![Meteo locale](docs/images/12.weather-dark.png) |
+
+### Display touchscreen 5" dal vivo
+
+| Dashboard (tema chiaro) | Impostazioni rapide (tema chiaro) | Impostazioni rapide (tema scuro) |
+| :---: | :---: | :---: |
+| ![Dashboard su display tema chiaro](docs/images/05.dashboard-light.jpg) | ![Pannello impostazioni tema chiaro](docs/images/06.settings-light.jpg) | ![Pannello impostazioni tema scuro](docs/images/07-settings-dark.jpg) |
+
+---
+
 ## 1. Hardware, requisiti e materiali
 
 WallClock nasce attorno a un setup Raspberry Pi 5 con display DSI e buzzer passivo. Qui sotto trovi la distinzione tra ciò che è **necessario**, ciò che è **opzionale** e la **build di riferimento** utilizzata durante lo sviluppo.
@@ -108,7 +138,20 @@ wallclock/
 ├── README.md
 │
 ├── docs/
-│   └── PATTERNS.md
+│   ├── PATTERNS.md
+│   └── images/
+│       ├── 01.front_hw.jpg
+│       ├── 02.rear_hw.png
+│       ├── 03.wiring_hw.jpg
+│       ├── 04.wiring_hw.jpg
+│       ├── 05.dashboard-light.jpg
+│       ├── 06.settings-light.jpg
+│       ├── 07-settings-dark.jpg
+│       ├── 08-buzzer.jpg
+│       ├── 09.dashboard-dark.png
+│       ├── 10.monitoring-dark.png
+│       ├── 11.diagnostic-dark.png
+│       └── 12.weather-dark.png
 │
 ├── app/
 │   ├── server.py
@@ -201,6 +244,7 @@ wallclock/
 | `NOTICE` | Avviso di attribuzione autore previsto dalla sezione 4(d) di Apache License 2.0 |
 | `README.md` | Documentazione principale del progetto |
 | `docs/PATTERNS.md` | Guida completa e specifica del linguaggio testuale `.txt` per comporre e validare pattern sonori |
+| `docs/images/` | Galleria fotografica dell'hardware, cablaggio GPIO del buzzer passivo, foto dal display e screenshot dell'interfaccia web |
 
 ### Cartella `app/`
 
@@ -429,7 +473,8 @@ sudo ./scripts/backlight.sh auto
 
 ## 8. Roadmap futura
 
-Tra le estensioni modulari e facoltative previste per le prossime versioni (seguendo lo stesso approccio di Uptime Kuma e Meteo):
+Tra gli sviluppi e le estensioni facoltative previste per le prossime versioni:
+- **Case dedicato da stampare in 3D:** è in fase di progettazione un involucro su misura per ospitare il display DSI da 5", il Raspberry Pi 5 (con eventuale HAT PoE+) e il buzzer passivo; i relativi modelli 3D pronti per la stampa (in formato `.stl` / `.3mf`, ed eventualmente `.step` per personalizzazioni) saranno pubblicati in seguito in questo repository.
 - **Sensori ambientali GPIO / I2C** (es. BME280, SHT31, AHT20) per visualizzare temperatura e umidità ambiente su Dashboard e Diagnostica.
 - **Attenuazione notturna automatica** della luminosità display.
 
