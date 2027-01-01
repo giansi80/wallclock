@@ -136,6 +136,7 @@ sudo ./install.sh --no-apt           # Skip apt-get update/install
 wallclock/
 │
 ├── install.sh
+├── CHANGELOG.md
 ├── LICENSE
 ├── NOTICE
 ├── README.md
@@ -234,6 +235,7 @@ wallclock/
 | File | Purpose |
 |---|---|
 | `install.sh` | Idempotent installer for Raspberry Pi 5 / Debian 13 (APT packages, groups, PWM GPIO18, initial language/configs and systemd units) |
+| `CHANGELOG.md` | Release history and notable changes for each version |
 | `LICENSE` | Full text of the Apache License 2.0 |
 | `NOTICE` | Author attribution notice per Section 4(d) of Apache License 2.0 |
 | `README.md` / `README.it.md` | Main project documentation (English / Italian) |
