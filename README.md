@@ -284,7 +284,7 @@ Designed for a 5" 800×480 display with zero scrolling:
 - Clock with seconds (small / medium / large) and localized full date.
 - Subtle clickable badges for Weather, Sunrise/Sunset and active Timer/next Alarm.
 - CPU temperature, 1-minute load average and RAM usage percentage.
-- Header network state (`ETHERNET ONLINE` / `WI-FI ONLINE` / `NO NETWORK`).
+- Header network status indicator (`NETWORK` / `RETE` with live online/offline dot).
 - Quick side panel for brightness, clock size, theme (dark, light or automatic Sunrise–Sunset), **interface language**, display schedule, and shortcuts to **Local Weather**, **Alarms & Timer** and **Advanced Settings** (opened in a modal over the dashboard).
 
 ### Diagnostics (`/diagnostics.html`)
@@ -429,6 +429,6 @@ Planned developments and optional extensions for upcoming releases:
 - **Website:** [https://www.eritrium.org](https://www.eritrium.org)
 - **Contact:** info@eritrium.org
 
-Copyright © 2026 Gianluca Francesco Signorotto.
+Copyright © 2026–2027 Gianluca Francesco Signorotto.
 
 Distributed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for full details.

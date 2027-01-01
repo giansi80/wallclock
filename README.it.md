@@ -284,7 +284,7 @@ Progettata per il display 800×480 senza scorrimento:
 - Orologio con secondi (dimensione piccolo / medio / grande) e data localizzata nella lingua attiva.
 - Badge discreti cliccabili per Meteo, Alba/Tramonto e Timer/prossima Sveglia.
 - Temperatura CPU, carico medio a 1 minuto e percentuale RAM utilizzata.
-- Indicatore stato rete nell'header (`ETHERNET ONLINE` / `WI-FI ONLINE` / `RETE ASSENTE`).
+- Indicatore stato rete nell'header (`RETE` / `NETWORK` con LED di stato online/offline).
 - Pannello laterale rapido per luminosità, dimensione orologio, tema (scuro, chiaro o automatico Alba–Tramonto), **selezione lingua interfaccia**, programmazione display e accesso rapido a **Meteo locale**, **Sveglie e Timer** e **Impostazioni avanzate** (aperte in modale sopra la dashboard).
 
 ### Diagnostica (`/diagnostics.html`)
@@ -412,6 +412,6 @@ Tra gli sviluppi e le estensioni facoltative previste per le prossime versioni:
 - **Sito web:** [https://www.eritrium.org](https://www.eritrium.org)
 - **Contatto:** info@eritrium.org
 
-Copyright © 2026 Gianluca Francesco Signorotto.
+Copyright © 2026–2027 Gianluca Francesco Signorotto.
 
 Questo progetto è distribuito sotto **Apache License, Version 2.0**. Consulta i file [LICENSE](LICENSE) e [NOTICE](NOTICE) per i dettagli completi.

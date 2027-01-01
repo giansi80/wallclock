@@ -416,14 +416,17 @@ async function updateHeaderNetwork() {
     const data = await response.json();
     const network = data.network || {};
     $("network-dot").classList.toggle("offline", !network.online);
-    $("network-label").textContent = i18n
+    $("network-label").textContent = t("header.network");
+    $("network-label").title = i18n
       ? i18n.networkLabel(network)
       : (network.online ? "ONLINE" : "OFFLINE");
     $("updated-at").textContent = data.updated_at
       ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
       : t("common.data_updated");
   } catch {
-    // Mantiene ultimo stato header
+    $("network-dot").classList.add("offline");
+    $("network-label").textContent = t("header.network");
+    $("network-label").title = t("common.data_unavailable");
   }
 }
 

@@ -1151,16 +1151,35 @@ async function refreshPlaybackStatus() {
 
 async function updateTimestamp() {
     const updatedAt = document.getElementById("updated-at");
-    if (!updatedAt) return;
+    const networkDot = document.getElementById("network-dot");
+    const networkLabel = document.getElementById("network-label");
+    if (!updatedAt && !networkDot) return;
     try {
-        const response = await fetch("/data.json", { cache: "no-store" });
+        const response = await fetch("/data.json?t=" + Date.now(), { cache: "no-store" });
         if (!response.ok) throw new Error();
         const data = await response.json();
-        updatedAt.textContent = data.updated_at
-            ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
-            : t("common.data_updated");
+        const network = data.network || {};
+        if (networkDot) {
+            networkDot.classList.toggle("offline", !network.online);
+        }
+        if (networkLabel) {
+            networkLabel.textContent = t("header.network");
+            networkLabel.title = i18n
+                ? i18n.networkLabel(network)
+                : (network.online ? "ONLINE" : "OFFLINE");
+        }
+        if (updatedAt) {
+            updatedAt.textContent = data.updated_at
+                ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+                : t("common.data_updated");
+        }
     } catch {
-        updatedAt.textContent = t("common.update_error");
+        if (networkDot) networkDot.classList.add("offline");
+        if (networkLabel) {
+            networkLabel.textContent = t("header.network");
+            networkLabel.title = t("common.data_unavailable");
+        }
+        if (updatedAt) updatedAt.textContent = t("common.update_error");
     }
 }
 

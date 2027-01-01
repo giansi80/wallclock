@@ -6,6 +6,28 @@ from pathlib import Path
 import re
 import sys
 
+# Integrazione leggera con app/i18n.py (funziona anche se eseguito standalone da CLI)
+_APP_DIR = str(Path(__file__).resolve().parent.parent / "app")
+if _APP_DIR not in sys.path:
+    sys.path.insert(0, _APP_DIR)
+try:
+    import i18n as _i18n
+except Exception:
+    _i18n = None
+
+
+def _t(key, fallback, **kwargs):
+    """Traduce una chiave pattern_parser.<key> nella lingua attiva con fallback sicuro."""
+    if _i18n is not None:
+        full_key = f"pattern_parser.{key}"
+        translated = _i18n.t(full_key, **kwargs)
+        if translated != full_key:
+            return translated
+    text = fallback
+    for name, value in kwargs.items():
+        text = text.replace("{" + str(name) + "}", str(value))
+    return text
+
 # Limiti compatibili con il modulo buzzer passivo MH-FMD su GPIO18:
 # la banda di resa ottimale dichiarata è 2000-5000 Hz, ma accettiamo da 200 Hz
 # per consentire melodie musicali ("do re mi fa sol la si") e toni tipo 500 Hz.
@@ -80,7 +102,12 @@ class PatternParseError(ValueError):
     def __init__(self, message, line_number=None):
         self.line_number = line_number
         if line_number is not None:
-            full_message = f"Riga {line_number}: {message}"
+            full_message = _t(
+                "line_prefix",
+                "Line {line}: {message}",
+                line=line_number,
+                message=message,
+            )
         else:
             full_message = message
         super().__init__(full_message)
@@ -144,8 +171,13 @@ def _parse_duration(token, line_number, bpm=None):
         duration_ms = int(ms_match.group(1))
         if not (MIN_DURATION_MS <= duration_ms <= MAX_DURATION_MS):
             raise PatternParseError(
-                f"durata fuori intervallo ({duration_ms}ms); "
-                f"valori ammessi: {MIN_DURATION_MS}-{MAX_DURATION_MS} ms.",
+                _t(
+                    "duration_range",
+                    "duration out of range ({duration}ms); allowed values: {min}-{max} ms.",
+                    duration=duration_ms,
+                    min=MIN_DURATION_MS,
+                    max=MAX_DURATION_MS,
+                ),
                 line_number,
             )
         return duration_ms
@@ -154,7 +186,11 @@ def _parse_duration(token, line_number, bpm=None):
     if frac_match:
         if bpm is None:
             raise PatternParseError(
-                f"per usare la durata musicale '{token}' dichiarare prima 'bpm = ...'.",
+                _t(
+                    "duration_need_bpm",
+                    "to use musical duration '{token}', declare 'bpm = ...' first.",
+                    token=token,
+                ),
                 line_number,
             )
         fraction_key, dot = frac_match.groups()
@@ -163,15 +199,25 @@ def _parse_duration(token, line_number, bpm=None):
         duration_ms = round((60_000.0 / bpm) * 4.0 * fraction * (1.5 if dot else 1.0))
         if not (MIN_DURATION_MS <= duration_ms <= MAX_DURATION_MS):
             raise PatternParseError(
-                f"durata musicale '{token}' a {bpm} BPM equivale a {duration_ms} ms; "
-                f"valori ammessi: {MIN_DURATION_MS}-{MAX_DURATION_MS} ms.",
+                _t(
+                    "duration_musical_range",
+                    "musical duration '{token}' at {bpm} BPM equals {duration} ms; allowed values: {min}-{max} ms.",
+                    token=token,
+                    bpm=bpm,
+                    duration=duration_ms,
+                    min=MIN_DURATION_MS,
+                    max=MAX_DURATION_MS,
+                ),
                 line_number,
             )
         return duration_ms
 
     raise PatternParseError(
-        f"durata non valida '{token}' "
-        "(atteso formato es. 200ms oppure, con bpm, 1/4, 1/8, 1/2, 1, 1/4.).",
+        _t(
+            "duration_invalid",
+            "invalid duration '{token}' (expected e.g. 200ms or, with bpm, 1/4, 1/8, 1/2, 1, 1/4.).",
+            token=token,
+        ),
         line_number,
     )
 
@@ -179,8 +225,14 @@ def _parse_duration(token, line_number, bpm=None):
 def _validate_frequency(frequency, token, line_number):
     if not (MIN_FREQ_HZ <= frequency <= MAX_FREQ_HZ):
         raise PatternParseError(
-            f"frequenza fuori intervallo per '{token}' ({frequency:g} Hz); "
-            f"valori ammessi: {MIN_FREQ_HZ:g}-{MAX_FREQ_HZ:g} Hz.",
+            _t(
+                "freq_range",
+                "frequency out of range for '{token}' ({freq} Hz); allowed values: {min}-{max} Hz.",
+                token=token,
+                freq=f"{frequency:g}",
+                min=f"{MIN_FREQ_HZ:g}",
+                max=f"{MAX_FREQ_HZ:g}",
+            ),
             line_number,
         )
     return round(frequency, 2)
@@ -195,7 +247,13 @@ def _parse_note_frequency(token, line_number):
     octave = int(octave_text)
     if not (MIN_OCTAVE <= octave <= MAX_OCTAVE):
         raise PatternParseError(
-            f"ottava non valida in '{token}' (ammessa: {MIN_OCTAVE}-{MAX_OCTAVE}).",
+            _t(
+                "octave_range",
+                "invalid octave in '{token}' (allowed: {min}-{max}).",
+                token=token,
+                min=MIN_OCTAVE,
+                max=MAX_OCTAVE,
+            ),
             line_number,
         )
 
@@ -218,7 +276,7 @@ def _parse_pitch(token, line_number):
         frequency = float(freq_match.group(1))
         if frequency == 0:
             raise PatternParseError(
-                "0Hz non è ammesso; usare REST per le pause.",
+                _t("zero_hz", "0Hz is not allowed; use REST for pauses."),
                 line_number,
             )
         return _validate_frequency(frequency, token, line_number)
@@ -228,7 +286,7 @@ def _parse_pitch(token, line_number):
         return note_frequency
 
     raise PatternParseError(
-        f"nota o frequenza non riconosciuta: '{token}'.",
+        _t("pitch_unknown", "unrecognized note or frequency: '{token}'.", token=token),
         line_number,
     )
 
@@ -241,8 +299,10 @@ def _parse_instruction(stripped, line_number, bpm=None):
     if keyword == "sweep":
         if len(parts) != 4:
             raise PatternParseError(
-                "formato SWEEP non valido "
-                "(atteso 'SWEEP <inizio> <fine> <durata>').",
+                _t(
+                    "sweep_format",
+                    "invalid SWEEP format (expected 'SWEEP <start> <end> <duration>').",
+                ),
                 line_number,
             )
         start_freq = _parse_pitch(parts[1], line_number)
@@ -250,8 +310,12 @@ def _parse_instruction(stripped, line_number, bpm=None):
         duration_ms = _parse_duration(parts[3], line_number, bpm=bpm)
         if duration_ms < MIN_SWEEP_DURATION_MS:
             raise PatternParseError(
-                f"durata SWEEP troppo breve ({duration_ms}ms); "
-                f"minimo {MIN_SWEEP_DURATION_MS} ms.",
+                _t(
+                    "sweep_min_duration",
+                    "SWEEP duration too short ({duration}ms); minimum {min} ms.",
+                    duration=duration_ms,
+                    min=MIN_SWEEP_DURATION_MS,
+                ),
                 line_number,
             )
         return [
@@ -268,8 +332,10 @@ def _parse_instruction(stripped, line_number, bpm=None):
     if keyword == "trill":
         if len(parts) != 5:
             raise PatternParseError(
-                "formato TRILL non valido "
-                "(atteso 'TRILL <nota1> <nota2> <durata_passo> <ripetizioni>').",
+                _t(
+                    "trill_format",
+                    "invalid TRILL format (expected 'TRILL <note1> <note2> <step_duration> <repetitions>').",
+                ),
                 line_number,
             )
         freq1 = _parse_pitch(parts[1], line_number)
@@ -277,21 +343,35 @@ def _parse_instruction(stripped, line_number, bpm=None):
         step_ms = _parse_duration(parts[3], line_number, bpm=bpm)
         if step_ms > MAX_TRILL_STEP_MS:
             raise PatternParseError(
-                f"durata passo TRILL eccessiva ({step_ms}ms); "
-                f"massimo {MAX_TRILL_STEP_MS} ms.",
+                _t(
+                    "trill_max_step",
+                    "TRILL step duration too long ({duration}ms); maximum {max} ms.",
+                    duration=step_ms,
+                    max=MAX_TRILL_STEP_MS,
+                ),
                 line_number,
             )
         if not parts[4].isdigit():
             raise PatternParseError(
-                f"numero ripetizioni TRILL non valido '{parts[4]}' "
-                f"(atteso intero {MIN_TRILL_COUNT}-{MAX_TRILL_COUNT}).",
+                _t(
+                    "trill_count_invalid",
+                    "invalid TRILL repetition count '{value}' (expected integer {min}-{max}).",
+                    value=parts[4],
+                    min=MIN_TRILL_COUNT,
+                    max=MAX_TRILL_COUNT,
+                ),
                 line_number,
             )
         count = int(parts[4])
         if not (MIN_TRILL_COUNT <= count <= MAX_TRILL_COUNT):
             raise PatternParseError(
-                f"ripetizioni TRILL fuori intervallo ({count}); "
-                f"valori ammessi: {MIN_TRILL_COUNT}-{MAX_TRILL_COUNT}.",
+                _t(
+                    "trill_count_range",
+                    "TRILL repetitions out of range ({count}); allowed values: {min}-{max}.",
+                    count=count,
+                    min=MIN_TRILL_COUNT,
+                    max=MAX_TRILL_COUNT,
+                ),
                 line_number,
             )
         result = []
@@ -312,9 +392,10 @@ def _parse_instruction(stripped, line_number, bpm=None):
 
     if len(parts) != 2:
         raise PatternParseError(
-            "formato istruzione non valido "
-            "(atteso '<nota|frequenzaHz|accordo|REST> <durata>', "
-            "'SWEEP ...' o 'TRILL ...'; i commenti devono iniziare con '#').",
+            _t(
+                "instruction_format",
+                "invalid instruction format (expected '<note|freqHz|chord|REST> <duration>', 'SWEEP ...' or 'TRILL ...'; comments must start with '#').",
+            ),
             line_number,
         )
 
@@ -337,12 +418,21 @@ def _parse_instruction(stripped, line_number, bpm=None):
         note_tokens = first.split("+")
         if any(not tok for tok in note_tokens):
             raise PatternParseError(
-                f"accordo non valido '{first}' (nessuno spazio o '+' vuoto).",
+                _t(
+                    "chord_invalid",
+                    "invalid chord '{token}' (no spaces or empty '+').",
+                    token=first,
+                ),
                 line_number,
             )
         if len(note_tokens) < 2 or len(note_tokens) > MAX_CHORD_NOTES:
             raise PatternParseError(
-                f"un accordo deve avere tra 2 e {MAX_CHORD_NOTES} note ({first}).",
+                _t(
+                    "chord_count",
+                    "a chord must have between 2 and {max} notes ({token}).",
+                    max=MAX_CHORD_NOTES,
+                    token=first,
+                ),
                 line_number,
             )
         freqs = []
@@ -392,64 +482,91 @@ def _parse_metadata_line(stripped, line_number, metadata):
 
     if key not in ALLOWED_METADATA_KEYS:
         raise PatternParseError(
-            f"chiave metadato non riconosciuta '{key}' "
-            f"(chiavi ammesse: {', '.join(ALLOWED_METADATA_KEYS)}).",
+            _t(
+                "meta_key_unknown",
+                "unrecognized metadata key '{key}' (allowed keys: {allowed}).",
+                key=key,
+                allowed=", ".join(ALLOWED_METADATA_KEYS),
+            ),
             line_number,
         )
 
     if key in metadata:
         raise PatternParseError(
-            f"metadato '{key}' duplicato.",
+            _t("meta_duplicate", "duplicate metadata '{key}'.", key=key),
             line_number,
         )
 
     if key == "name":
         if not value:
             raise PatternParseError(
-                "il metadato 'name' non può essere vuoto.",
+                _t("meta_name_empty", "metadata 'name' cannot be empty."),
                 line_number,
             )
         if len(value) > MAX_NAME_LENGTH:
             raise PatternParseError(
-                f"il metadato 'name' supera il limite di {MAX_NAME_LENGTH} caratteri.",
+                _t("meta_name_max", "metadata 'name' exceeds the {max}-character limit.", max=MAX_NAME_LENGTH),
                 line_number,
             )
         metadata[key] = value
     elif key == "description":
         if len(value) > MAX_DESCRIPTION_LENGTH:
             raise PatternParseError(
-                "il metadato 'description' supera il limite di "
-                f"{MAX_DESCRIPTION_LENGTH} caratteri.",
+                _t(
+                    "meta_desc_max",
+                    "metadata 'description' exceeds the {max}-character limit.",
+                    max=MAX_DESCRIPTION_LENGTH,
+                ),
                 line_number,
             )
         metadata[key] = value
     elif key == "repeat":
         if not value.isdigit():
             raise PatternParseError(
-                f"valore 'repeat' non valido '{value}' "
-                f"(atteso intero {MIN_REPEAT}-{MAX_REPEAT}).",
+                _t(
+                    "meta_repeat_invalid",
+                    "invalid 'repeat' value '{value}' (expected integer {min}-{max}).",
+                    value=value,
+                    min=MIN_REPEAT,
+                    max=MAX_REPEAT,
+                ),
                 line_number,
             )
         repeat_value = int(value)
         if not (MIN_REPEAT <= repeat_value <= MAX_REPEAT):
             raise PatternParseError(
-                f"valore 'repeat' fuori intervallo ({repeat_value}); "
-                f"valori ammessi: {MIN_REPEAT}-{MAX_REPEAT}.",
+                _t(
+                    "meta_repeat_range",
+                    "'repeat' value out of range ({value}); allowed values: {min}-{max}.",
+                    value=repeat_value,
+                    min=MIN_REPEAT,
+                    max=MAX_REPEAT,
+                ),
                 line_number,
             )
         metadata[key] = repeat_value
     elif key == "bpm":
         if not value.isdigit():
             raise PatternParseError(
-                f"valore 'bpm' non valido '{value}' "
-                f"(atteso intero {MIN_BPM}-{MAX_BPM}).",
+                _t(
+                    "meta_bpm_invalid",
+                    "invalid 'bpm' value '{value}' (expected integer {min}-{max}).",
+                    value=value,
+                    min=MIN_BPM,
+                    max=MAX_BPM,
+                ),
                 line_number,
             )
         bpm_value = int(value)
         if not (MIN_BPM <= bpm_value <= MAX_BPM):
             raise PatternParseError(
-                f"valore 'bpm' fuori intervallo ({bpm_value}); "
-                f"valori ammessi: {MIN_BPM}-{MAX_BPM}.",
+                _t(
+                    "meta_bpm_range",
+                    "'bpm' value out of range ({value}); allowed values: {min}-{max}.",
+                    value=bpm_value,
+                    min=MIN_BPM,
+                    max=MAX_BPM,
+                ),
                 line_number,
             )
         metadata[key] = bpm_value
@@ -458,15 +575,15 @@ def _parse_metadata_line(stripped, line_number, metadata):
 def parse_pattern_text(text):
     """Analizza e valida il contenuto testuale di un pattern .txt."""
     if not isinstance(text, str):
-        raise PatternParseError("Il contenuto del pattern deve essere testuale.")
+        raise PatternParseError(_t("content_must_be_text", "Pattern content must be text."))
 
     if "\x00" in text:
-        raise PatternParseError("Il file contiene caratteri binari non ammessi.")
+        raise PatternParseError(_t("binary_not_allowed", "File contains disallowed binary characters."))
 
     encoded_size = len(text.encode("utf-8"))
     if encoded_size > MAX_FILE_BYTES:
         raise PatternParseError(
-            f"Il file supera la dimensione massima di {MAX_FILE_BYTES} byte."
+            _t("file_too_large", "File exceeds the maximum size of {max} bytes.", max=MAX_FILE_BYTES)
         )
 
     metadata = {}
@@ -482,7 +599,7 @@ def parse_pattern_text(text):
         if "=" in stripped:
             if steps:
                 raise PatternParseError(
-                    "i metadati devono essere dichiarati prima della prima istruzione sonora.",
+                    _t("meta_before_instructions", "metadata must be declared before the first sound instruction."),
                     line_number,
                 )
             _parse_metadata_line(stripped, line_number, metadata)
@@ -498,27 +615,30 @@ def parse_pattern_text(text):
 
             if len(steps) > MAX_INSTRUCTIONS:
                 raise PatternParseError(
-                    f"superato il numero massimo di {MAX_INSTRUCTIONS} istruzioni.",
+                    _t("max_instructions", "exceeded the maximum limit of {max} instructions.", max=MAX_INSTRUCTIONS),
                     line_number,
                 )
 
             total_duration_ms += step.duration_ms
             if total_duration_ms > MAX_TOTAL_DURATION_MS:
                 raise PatternParseError(
-                    "superata la durata totale massima di "
-                    f"{MAX_TOTAL_DURATION_MS // 1000} secondi.",
+                    _t(
+                        "max_total_duration",
+                        "exceeded the maximum total duration of {max} seconds.",
+                        max=MAX_TOTAL_DURATION_MS // 1000,
+                    ),
                     line_number,
                 )
 
     if "name" not in metadata:
         raise PatternParseError(
-            "Metadato obbligatorio mancante: inserire 'name = ...' prima delle istruzioni."
+            _t("meta_name_missing", "Missing required metadata: add 'name = ...' before instructions.")
         )
 
     tone_steps = [step for step in steps if step.kind != "rest"]
     if not tone_steps:
         raise PatternParseError(
-            "Il pattern deve contenere almeno un'istruzione sonora (nota o frequenza)."
+            _t("no_sound_instructions", "Pattern must contain at least one sound instruction (note or frequency).")
         )
 
     warnings = []
@@ -535,16 +655,25 @@ def parse_pattern_text(text):
     )
     if low_count:
         min_freq = min(all_freqs)
+        warn_key = "warn_low_freq_one" if low_count == 1 else "warn_low_freq_other"
         warnings.append(
-            f"{low_count} istruzioni sotto {int(OPTIMAL_MIN_FREQ_HZ)} Hz "
-            f"(minima: {min_freq:g} Hz). Il buzzer passivo MH-FMD rende al meglio "
-            f"tra {int(OPTIMAL_MIN_FREQ_HZ)} e {int(OPTIMAL_MAX_FREQ_HZ)} Hz."
+            _t(
+                warn_key,
+                "{count} instructions below {min_opt} Hz (lowest: {min_freq} Hz). "
+                "The MH-FMD passive buzzer performs best between {min_opt} and {max_opt} Hz.",
+                count=low_count,
+                min_opt=int(OPTIMAL_MIN_FREQ_HZ),
+                max_opt=int(OPTIMAL_MAX_FREQ_HZ),
+                min_freq=f"{min_freq:g}",
+            )
         )
 
     if any(step.kind == "chord" for step in tone_steps):
         warnings.append(
-            "Contiene accordi: su Bluetooth vengono suonati in polifonia, "
-            "sul buzzer monofonico vengono resi con arpeggio rapido."
+            _t(
+                "warn_chords",
+                "Contains chords: played polyphonically on Bluetooth and rendered as a fast arpeggio on the monophonic buzzer.",
+            )
         )
 
     return ParsedPattern(
@@ -561,18 +690,18 @@ def parse_pattern_text(text):
 def parse_pattern_bytes(raw_bytes):
     """Decodifica e valida i byte grezzi di un file pattern .txt."""
     if not isinstance(raw_bytes, (bytes, bytearray)):
-        raise PatternParseError("Contenuto binario non valido.")
+        raise PatternParseError(_t("invalid_binary_content", "Invalid binary content."))
 
     if len(raw_bytes) > MAX_FILE_BYTES:
         raise PatternParseError(
-            f"Il file supera la dimensione massima di {MAX_FILE_BYTES} byte."
+            _t("file_too_large", "File exceeds the maximum size of {max} bytes.", max=MAX_FILE_BYTES)
         )
 
     try:
         text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise PatternParseError(
-            f"Codifica UTF-8 non valida: {error.reason}."
+            _t("invalid_utf8", "Invalid UTF-8 encoding: {reason}.", reason=error.reason)
         ) from error
 
     return parse_pattern_text(text)
@@ -583,15 +712,15 @@ def parse_pattern_file(path):
     file_path = Path(path)
 
     if file_path.suffix.lower() != ".txt":
-        raise PatternParseError("Sono ammessi soltanto file con estensione .txt.")
+        raise PatternParseError(_t("ext_txt_only", "Only files with .txt extension are allowed."))
 
     if not file_path.is_file():
-        raise FileNotFoundError(f"File pattern non trovato: {file_path.name}")
+        raise FileNotFoundError(_t("file_not_found", "Pattern file not found: {name}", name=file_path.name))
 
     size = file_path.stat().st_size
     if size > MAX_FILE_BYTES:
         raise PatternParseError(
-            f"Il file supera la dimensione massima di {MAX_FILE_BYTES} byte."
+            _t("file_too_large", "File exceeds the maximum size of {max} bytes.", max=MAX_FILE_BYTES)
         )
 
     return parse_pattern_bytes(file_path.read_bytes())

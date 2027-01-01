@@ -65,7 +65,8 @@ async function updateWeather() {
       : t("common.data_updated");
 
     $("network-dot").classList.toggle("offline", !network.online);
-    $("network-label").textContent = i18n
+    $("network-label").textContent = t("header.network");
+    $("network-label").title = i18n
       ? i18n.networkLabel(network)
       : (network.online ? "ONLINE" : "OFFLINE");
 
@@ -184,7 +185,8 @@ async function updateWeather() {
     }).join("");
 
   } catch (error) {
-    $("network-label").textContent = t("common.data_unavailable");
+    $("network-label").textContent = t("header.network");
+    $("network-label").title = t("common.data_unavailable");
     $("network-dot").classList.add("offline");
     $("updated-at").textContent = t("common.update_error");
     $("weather-warning").hidden = false;

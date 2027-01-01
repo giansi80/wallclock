@@ -57,13 +57,15 @@ function postJson(url, payload = {}) {
 
 async function updateTimestamp() {
     const updatedAt = document.getElementById("updated-at");
+    const networkDot = document.getElementById("network-dot");
+    const networkLabel = document.getElementById("network-label");
 
-    if (!updatedAt) {
+    if (!updatedAt && !networkDot) {
         return;
     }
 
     try {
-        const response = await fetch("/data.json", {
+        const response = await fetch("/data.json?t=" + Date.now(), {
             cache: "no-store"
         });
 
@@ -72,12 +74,30 @@ async function updateTimestamp() {
         }
 
         const data = await response.json();
+        const network = data.network || {};
 
-        updatedAt.textContent = data.updated_at
-            ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
-            : t("common.data_updated");
+        if (networkDot) {
+            networkDot.classList.toggle("offline", !network.online);
+        }
+        if (networkLabel) {
+            networkLabel.textContent = t("header.network");
+            networkLabel.title = i18n
+                ? i18n.networkLabel(network)
+                : (network.online ? "ONLINE" : "OFFLINE");
+        }
+
+        if (updatedAt) {
+            updatedAt.textContent = data.updated_at
+                ? t("common.updated_at", { time: i18n ? i18n.formatTime(data.updated_at) : new Date(data.updated_at).toLocaleTimeString() })
+                : t("common.data_updated");
+        }
     } catch (error) {
-        updatedAt.textContent = t("common.update_error");
+        if (networkDot) networkDot.classList.add("offline");
+        if (networkLabel) {
+            networkLabel.textContent = t("header.network");
+            networkLabel.title = t("common.data_unavailable");
+        }
+        if (updatedAt) updatedAt.textContent = t("common.update_error");
     }
 }
 
@@ -378,5 +398,11 @@ async function initializeMidiPage() {
       refreshSpeakerAvailability();
    }, 3000);
 }
+
+window.addEventListener("wallclock-language-changed", () => {
+   loadFolder(currentFolder);
+   refreshPlaybackStatus();
+   updateTimestamp();
+});
 
 initializeMidiPage();

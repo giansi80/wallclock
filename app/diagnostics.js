@@ -346,7 +346,8 @@ async function updateDiagnostics() {
     const network = data.network || {};
 
     $('network-dot').classList.toggle('offline', !network.online);
-    $('network-label').textContent = i18n
+    $('network-label').textContent = t('header.network');
+    $('network-label').title = i18n
       ? i18n.networkLabel(network)
       : (network.online ? 'ONLINE' : 'OFFLINE');
 
@@ -365,7 +366,8 @@ async function updateDiagnostics() {
       : t('common.data_updated'));
   } catch (error) {
     setText('updated-at', t('common.update_error'));
-    $('network-label').textContent = t('common.data_unavailable');
+    $('network-label').textContent = t('header.network');
+    $('network-label').title = t('common.data_unavailable');
     $('network-dot').classList.add('offline');
     setText('service-summary', t('common.unavailable'));
     console.error('WallClock diagnostics:', error);
