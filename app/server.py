@@ -3,6 +3,7 @@
 import json
 import re
 import os
+import sys
 import alarms_api
 import bluetooth_api
 import i18n
@@ -18,6 +19,11 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 APP_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = APP_DIR.parent
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
+
+from audio.manager_client import send_command as send_audio_command
 DATA_FILE = Path("/tmp/wallclock/data.json")
 SETTINGS_FILE = APP_DIR / "settings.json"
 
@@ -96,6 +102,53 @@ class Handler(SimpleHTTPRequestHandler):
         temporary = SETTINGS_FILE.with_name("settings.json.tmp")
         temporary.write_text(json.dumps(config, indent=2) + "\n")
         os.replace(temporary, SETTINGS_FILE)
+
+    def read_data_snapshot(self):
+        """Legge in modo sicuro lo snapshot corrente in /tmp/wallclock/data.json."""
+        try:
+            return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+
+    def read_kuma_runtime_polling(self, expected_url):
+        """Legge i metadati live di polling Uptime Kuma da /tmp/wallclock/data.json."""
+        if not expected_url:
+            return None
+        data = self.read_data_snapshot()
+        if not isinstance(data, dict):
+            return None
+        kuma = data.get("uptime_kuma")
+        if not isinstance(kuma, dict):
+            return None
+        if kuma.get("status_page_url") != expected_url:
+            return None
+        polling = kuma.get("polling")
+        if not isinstance(polling, dict):
+            return None
+        return dict(polling)
+
+    def attach_kuma_polling(self, resolved):
+        """Arricchisce la configurazione Uptime Kuma con lo stato di polling effettivo."""
+        result = dict(resolved)
+        runtime = (
+            self.read_kuma_runtime_polling(result.get("status_page_url"))
+            if result.get("enabled") and result.get("configured")
+            else None
+        )
+        detected = runtime.get("detected_refresh_seconds") if runtime else None
+        computed = kuma_utils.compute_polling_intervals(
+            poll_mode=result.get("poll_mode", "auto"),
+            manual_seconds=result.get("poll_interval_seconds", kuma_utils.DEFAULT_POLL_INTERVAL),
+            detected_refresh_seconds=detected,
+            fallback_seconds=result.get("fallback_interval_seconds", kuma_utils.DEFAULT_POLL_INTERVAL),
+        )
+        alert_active = bool(runtime.get("alert_active")) if runtime else False
+        computed["alert_active"] = alert_active
+        computed["active_seconds"] = (
+            computed["alert_seconds"] if alert_active else computed["normal_seconds"]
+        )
+        result["polling"] = computed
+        return result
 
     def proxy_brightness(self, method="GET", body=None):
         """Inoltra la richiesta al servizio locale wallclock-brightness."""
@@ -187,9 +240,17 @@ class Handler(SimpleHTTPRequestHandler):
         if request_path == "/api/uptime-kuma-settings":
             try:
                 config = self.read_settings()
-                resolved = kuma_utils.resolve_kuma_config(config)
+                resolved = self.attach_kuma_polling(kuma_utils.resolve_kuma_config(config))
                 self.send_json(200, resolved)
             except (OSError, json.JSONDecodeError):
+                self.send_json(500, {"error": i18n.t("errors.kuma_read_error")})
+            return
+
+        if request_path == "/api/uptime-kuma/alerts":
+            try:
+                alerts = kuma_utils.sync_and_get_kuma_alerts(self.read_data_snapshot())
+                self.send_json(200, {"ok": True, **alerts})
+            except OSError:
                 self.send_json(500, {"error": i18n.t("errors.kuma_read_error")})
             return
 
@@ -543,8 +604,15 @@ class Handler(SimpleHTTPRequestHandler):
                     return
 
                 payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    raise ValueError(i18n.t("errors.json_invalid"))
+
                 enabled = bool(payload.get("enabled", False))
                 raw_url = str(payload.get("status_page_url") or "").strip()
+                poll_mode, poll_interval_seconds = kuma_utils.validate_poll_settings(
+                    payload.get("poll_mode"),
+                    payload.get("poll_interval_seconds"),
+                )
 
                 if enabled:
                     normalized_url, _, _ = kuma_utils.parse_status_page_url(raw_url)
@@ -561,6 +629,8 @@ class Handler(SimpleHTTPRequestHandler):
                 config["uptime_kuma"] = {
                     "enabled": enabled,
                     "status_page_url": normalized_url,
+                    "poll_mode": poll_mode,
+                    "poll_interval_seconds": poll_interval_seconds,
                 }
 
                 # Rimuove eventuali vecchie chiavi API hardcoded nel blocco collector
@@ -570,13 +640,28 @@ class Handler(SimpleHTTPRequestHandler):
                     collector_cfg.pop("kuma_heartbeat_url", None)
 
                 self.write_settings(config)
-                resolved = kuma_utils.resolve_kuma_config(config)
+                resolved = self.attach_kuma_polling(kuma_utils.resolve_kuma_config(config))
                 self.send_json(200, {"ok": True, "uptime_kuma": resolved})
 
             except (ValueError, TypeError, json.JSONDecodeError) as error:
                 self.send_json(400, {"error": str(error)})
             except OSError:
                 self.send_json(500, {"error": i18n.t("errors.kuma_save_error")})
+            return
+
+        if request.path == "/api/uptime-kuma/acknowledge":
+            try:
+                result = kuma_utils.acknowledge_current_down(self.read_data_snapshot())
+                try:
+                    send_audio_command(
+                        "set_alerts",
+                        statuses=result.get("effective_alerts", []),
+                    )
+                except Exception:
+                    pass
+                self.send_json(200, {"ok": True, **result})
+            except OSError:
+                self.send_json(500, {"error": i18n.t("errors.kuma_ack_error")})
             return
 
         if urlsplit(self.path).path != "/api/display-settings":

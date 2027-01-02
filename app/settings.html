@@ -219,6 +219,20 @@
           >
         </div>
 
+        <div class="adv-field adv-kuma-url-field">
+          <label for="kuma-poll-preset" data-i18n="settings.kuma_poll_label">Frequenza di controllo</label>
+          <select id="kuma-poll-preset" class="adv-control">
+            <option value="auto" data-i18n="settings.kuma_poll_auto">Automatica (dalla Status Page · consigliata)</option>
+            <option value="15" data-i18n="settings.kuma_poll_15">Manuale · ogni 15 secondi</option>
+            <option value="30" data-i18n="settings.kuma_poll_30">Manuale · ogni 30 secondi</option>
+            <option value="60" data-i18n="settings.kuma_poll_60">Manuale · ogni 60 secondi</option>
+          </select>
+        </div>
+        <p class="adv-hint" data-i18n="settings.kuma_poll_hint">
+          In modalità Automatica WallClock legge l'intervallo dalla Status Page (limiti 15–60 s) e accelera
+          automaticamente in caso di PENDING/DOWN (metà intervallo, min. 10 s).
+        </p>
+
         <div id="kuma-endpoints-preview" class="adv-kuma-preview" hidden>
           <div class="adv-kuma-preview-row">
             <span data-i18n="settings.kuma_api_config">API config</span>
@@ -227,6 +241,10 @@
           <div class="adv-kuma-preview-row">
             <span data-i18n="settings.kuma_api_heartbeat">API heartbeat</span>
             <code id="kuma-preview-heartbeat"></code>
+          </div>
+          <div id="kuma-polling-row" class="adv-kuma-preview-row" hidden>
+            <span data-i18n="settings.kuma_poll_active_label">Polling attivo</span>
+            <code id="kuma-preview-polling"></code>
           </div>
         </div>
 

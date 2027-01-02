@@ -251,7 +251,7 @@ wallclock/
 | `brightness.py` | Dedicated local service for DSI display backlight brightness (port `8081`) |
 | `i18n.py` / `i18n.js` / `i18n/*.json` | Lightweight pure-Python + vanilla-JS localization engine with automatic discovery of `app/i18n/*.json` dictionaries and English fallback |
 | `hardware_utils.py` | Auto-detection and configurable resolution for display backlight, network interface and storage mountpoints |
-| `kuma_utils.py` | Validation of public Uptime Kuma Status Page URLs and automatic derivation of API endpoints |
+| `kuma_utils.py` | Validation of public Uptime Kuma Status Page URLs, automatic API endpoint derivation and adaptive polling interval calculation |
 | `weather_utils.py` | City geocoding & Local Weather via Open-Meteo (no API key) plus offline NOAA astronomical Sunrise–Sunset calculation |
 | `alarms_api.py` | Persistent alarms (`settings.json`), RAM-backed timers/snooze (`/tmp/wallclock/alarms-state.json`) and HTTP API |
 | `bluetooth_api.py` | Bluetooth API: adapter/speaker status, scan, `pair`/`trust`/`connect`, disconnect, remove and speaker selection |
@@ -260,7 +260,7 @@ wallclock/
 | `patterns_api.py` | API for listing, editing, live validation, uploading, deleting and playing `.txt` patterns |
 | `settings.example.json` | Clean initial configuration template (English default; copied to `settings.json` by `install.sh`) |
 | `settings.json` | Local persistent application configuration (git-ignored) |
-| `header-status.js` | Shared script loaded on all pages: MIDI indicator, theme sync (including Automatic Sunrise–Sunset), HTML5 floating-clock screensaver, global STOP/SNOOZE alarm overlay, and 30 s cursor/scrollbar auto-hide |
+| `header-status.js` | Shared script loaded on all pages: MIDI indicator, theme sync (including Automatic Sunrise–Sunset), HTML5 floating-clock screensaver, global STOP/SNOOZE alarm overlay, global Uptime Kuma `DOWN` Acknowledge overlay, and 30 s cursor/scrollbar auto-hide |
 | `*.html`, `*.css`, `*.js`, `templates/*` | Pure HTML/CSS/vanilla JS pages (`dashboard`, `diagnostics`, `monitoring`, `weather`, `alarms`, `midi`, `patterns`, `settings`) with no build step |
 
 ### `audio/`, `scripts/` and `systemd/`
@@ -299,6 +299,8 @@ Scrollable overview of the Raspberry Pi status:
 
 ### Uptime Kuma Monitoring (`/monitoring.html` — optional)
 - When enabled and configured in Advanced Settings with a **public Status Page URL** (e.g. `https://monitoring.example.com/status/general`), WallClock derives `/api/status-page/<slug>` and `/api/status-page/heartbeat/<slug>` automatically and displays every monitor (status, ping, 24h uptime).
+- **Smart & adaptive polling:** in the default *Automatic* mode, WallClock reads the Status Page's `autoRefreshInterval` (safely bounded to `15–60 s`, with optional manual presets `15 / 30 / 60 s`), refreshes the monitor list (`config` API) only every 5 minutes using `ETag` conditional requests, and automatically speeds up heartbeat checks to `max(10, T // 2)` seconds while any monitor is `PENDING` or `DOWN` before returning to normal on recovery.
+- **Global `DOWN` Acknowledge overlay:** when a monitor goes `DOWN`, a full-screen touch alert wakes the screensaver and shows the offline service(s) with a single **ACKNOWLEDGE** button that immediately silences the 30 s audible reminders for those monitor IDs (synced across all browsers via RAM `/tmp/wallclock/kuma-ack.json`) and opens `/monitoring.html`. New `DOWN` monitors still alert immediately, and acknowledgements clear automatically as soon as each monitor recovers to `UP`.
 - When disabled or unconfigured, the collector makes zero external calls and displays a concise setup guide.
 
 ### Local Weather (`/weather.html` — optional)
@@ -355,7 +357,7 @@ WallClock supports multi-language UI out of the box (`en` and `it`), and adding 
 | `wallclock-display-on.service` / `off.service` | Manual display backlight on/off (`backlight.sh on|off`) |
 
 ### Audio priority and fallback
-1. **Uptime Kuma alarms (`DOWN` / `PENDING`):** highest priority; interrupt any playback. While any monitor is `DOWN`, repeats every 30 s until recovery.
+1. **Uptime Kuma alarms (`DOWN` / `PENDING`):** highest priority; interrupt any playback. While any unacknowledged monitor is `DOWN`, repeats every 30 s until **ACKNOWLEDGE** or recovery.
 2. **Alarms & Timers:** override hourly chimes, MIDI and manual patterns; repeat until **STOP** / **SNOOZE** with a `5-minute` safety auto-stop.
 3. **Hourly chime:** respects the display-on schedule; interrupts manual MIDI or pattern playback.
 4. **Manual MIDI / Pattern playback:** allowed when no alarm, alert or timer is ringing.
@@ -377,7 +379,7 @@ Both `app/settings.json` and `audio/config.json` are saved atomically by the API
 | **Theme** | `GET` / `POST` | `/api/theme-settings` | Theme mode (`dark`, `light`, `auto` Sunrise–Sunset) and computed effective theme |
 | **Weather** | `GET` / `POST` | `/api/weather/settings`, `/api/weather/search` | Local Weather settings and Open-Meteo city search |
 | **Alarms & Timer** | `GET` / `POST` | `/api/alarms/status`, `/api/alarms/{save,toggle,delete,dismiss,snooze,cancel-snooze,test}`, `/api/timers/{start,pause,resume,cancel}` | Alarms, timers, snooze, sound preview and stop |
-| **Uptime Kuma** | `GET` / `POST` | `/api/uptime-kuma-settings` | Enable/disable and public Status Page URL |
+| **Uptime Kuma** | `GET` / `POST` | `/api/uptime-kuma-settings`, `/api/uptime-kuma/alerts`, `/api/uptime-kuma/acknowledge` | Enable/disable, public Status Page URL, adaptive polling settings and per-monitor `DOWN` Acknowledge |
 | **General Audio** | `GET` / `POST` | `/api/audio/settings` | Enable flags, output mode (`bluetooth`/`buzzer`), volume and MIDI gain |
 | **Bluetooth** | `GET` / `POST` | `/api/bluetooth/{status,scan,pair,select,connect,disconnect,remove}` | Adapter/speaker status, discovery, pairing (`NoInputNoOutput`) and selection |
 | **Sounds** | `GET` / `POST` | `/api/sounds/{settings,test,stop}` | Default sounds, per-hour overrides, preview and stop |

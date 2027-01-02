@@ -58,9 +58,12 @@ const weatherStatus = document.getElementById("weather-status");
 // Elementi Uptime Kuma
 const kumaEnabled = document.getElementById("kuma-enabled");
 const kumaStatusUrl = document.getElementById("kuma-status-url");
+const kumaPollPreset = document.getElementById("kuma-poll-preset");
 const kumaPreviewBox = document.getElementById("kuma-endpoints-preview");
 const kumaPreviewConfig = document.getElementById("kuma-preview-config");
 const kumaPreviewHeartbeat = document.getElementById("kuma-preview-heartbeat");
+const kumaPollingRow = document.getElementById("kuma-polling-row");
+const kumaPreviewPolling = document.getElementById("kuma-preview-polling");
 const kumaSave = document.getElementById("kuma-save");
 const kumaDisable = document.getElementById("kuma-disable");
 const kumaStatus = document.getElementById("kuma-status");
@@ -473,6 +476,57 @@ async function saveSoundsSettings() {
 // --- Uptime Kuma ---
 
 let savedKumaEnabled = false;
+let lastKumaPolling = null;
+let kumaSyncTimer = null;
+
+function setKumaPollPreset(pollMode, pollIntervalSeconds) {
+    if (!kumaPollPreset) return;
+    if (pollMode !== "manual") {
+        kumaPollPreset.value = "auto";
+        return;
+    }
+    const val = String(Number(pollIntervalSeconds) || 30);
+    if (!Array.from(kumaPollPreset.options).some((opt) => opt.value === val)) {
+        const customOpt = document.createElement("option");
+        customOpt.value = val;
+        customOpt.textContent = t("settings.kuma_poll_custom", { seconds: val });
+        kumaPollPreset.append(customOpt);
+    }
+    kumaPollPreset.value = val;
+}
+
+function readKumaPollPayload() {
+    if (!kumaPollPreset || kumaPollPreset.value === "auto") {
+        return { poll_mode: "auto", poll_interval_seconds: 30 };
+    }
+    return {
+        poll_mode: "manual",
+        poll_interval_seconds: Number(kumaPollPreset.value) || 30,
+    };
+}
+
+function formatKumaPollingSummary(polling) {
+    if (!polling || !polling.normal_seconds) return "";
+    const vars = {
+        normal: polling.normal_seconds,
+        alert: polling.alert_seconds || Math.max(10, Math.floor(polling.normal_seconds / 2)),
+        detected: polling.detected_refresh_seconds,
+    };
+    let text;
+    if (polling.source === "manual") {
+        text = t("settings.kuma_poll_summary_manual", vars);
+    } else if (polling.source === "status_page") {
+        text = t("settings.kuma_poll_summary_status_page", vars);
+    } else if (polling.source === "status_page_clamped" && polling.detected_refresh_seconds != null) {
+        text = t("settings.kuma_poll_summary_clamped", vars);
+    } else {
+        text = t("settings.kuma_poll_summary_default", vars);
+    }
+    if (polling.alert_active) {
+        text += t("settings.kuma_poll_alert_badge", { active: polling.active_seconds || vars.alert });
+    }
+    return text;
+}
 
 function deriveKumaEndpoints(rawUrl) {
     const trimmed = String(rawUrl || "").trim();
@@ -500,6 +554,11 @@ function updateKumaPreview() {
     if (endpoints) {
         kumaPreviewConfig.textContent = endpoints.config;
         kumaPreviewHeartbeat.textContent = endpoints.heartbeat;
+        const summary = formatKumaPollingSummary(lastKumaPolling);
+        if (kumaPollingRow && kumaPreviewPolling) {
+            kumaPreviewPolling.textContent = summary;
+            kumaPollingRow.hidden = !summary;
+        }
         kumaPreviewBox.hidden = false;
     } else {
         kumaPreviewBox.hidden = true;
@@ -513,6 +572,8 @@ async function loadKumaSettings() {
         savedKumaEnabled = Boolean(data.enabled);
         kumaEnabled.checked = savedKumaEnabled;
         kumaStatusUrl.value = data.status_page_url || "";
+        setKumaPollPreset(data.poll_mode || "auto", data.poll_interval_seconds || 30);
+        lastKumaPolling = data.polling || null;
         updateKumaPreview();
         if (data.error) {
             setStatus(kumaStatus, data.error, "error");
@@ -534,18 +595,32 @@ async function saveKumaSettings(enabled) {
         setStatus(kumaStatus, t("settings.kuma_url_required"), "error");
         return;
     }
+    const pollPayload = readKumaPollPayload();
     kumaSave.disabled = true;
     kumaDisable.disabled = true;
     setStatus(kumaStatus, t("common.saving"));
     try {
-        const result = await postJson(kumaApi, { enabled, status_page_url });
+        const result = await postJson(kumaApi, {
+            enabled,
+            status_page_url,
+            ...pollPayload,
+        });
         const data = result.uptime_kuma || {};
         savedKumaEnabled = Boolean(data.enabled);
         kumaEnabled.checked = savedKumaEnabled;
         kumaStatusUrl.value = data.status_page_url || "";
+        setKumaPollPreset(data.poll_mode || "auto", data.poll_interval_seconds || 30);
+        lastKumaPolling = data.polling || null;
         updateKumaPreview();
         if (data.enabled && data.configured) {
             setStatus(kumaStatus, t("settings.kuma_saved"), "ok");
+            if (
+                data.poll_mode !== "manual"
+                && (!data.polling || data.polling.detected_refresh_seconds == null)
+            ) {
+                clearTimeout(kumaSyncTimer);
+                kumaSyncTimer = window.setTimeout(loadKumaSettings, 6000);
+            }
         } else {
             setStatus(kumaStatus, t("settings.kuma_disabled"), "ok");
         }
@@ -1275,6 +1350,11 @@ kumaStatusUrl.addEventListener("input", () => {
     updateKumaPreview();
     setStatus(kumaStatus, t("common.unsaved_changes"));
 });
+if (kumaPollPreset) {
+    kumaPollPreset.addEventListener("change", () => {
+        setStatus(kumaStatus, t("common.unsaved_changes"));
+    });
+}
 kumaSave.addEventListener("click", () => saveKumaSettings(kumaEnabled.checked));
 kumaDisable.addEventListener("click", () => saveKumaSettings(false));
 

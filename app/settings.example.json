@@ -11,7 +11,9 @@
   },
   "uptime_kuma": {
     "enabled": false,
-    "status_page_url": ""
+    "status_page_url": "",
+    "poll_mode": "auto",
+    "poll_interval_seconds": 30
   },
   "weather": {
     "enabled": false,

@@ -7,6 +7,7 @@ import shutil
 import shlex
 import socket
 import subprocess
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -26,8 +27,7 @@ OUTPUT = Path("/tmp/wallclock/data.json")
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 
 CONFIGURED_INTERFACE = SETTINGS.get("interface", "auto")
-INTERVAL = int(SETTINGS.get("interval_seconds", 5))
-KUMA_INTERVAL = int(SETTINGS.get("kuma_interval_seconds", 30))
+INTERVAL = max(1, int(SETTINGS.get("interval_seconds", 5)))
 DIAGNOSTICS_INTERVAL = 30
 STORAGE_MOUNTS = hardware_utils.resolve_storage_mounts(
     SETTINGS.get("storage_mounts"),
@@ -42,8 +42,16 @@ UA = (
 settings_mtime = None
 current_config = CONFIG
 kuma_settings = kuma_utils.resolve_kuma_config(CONFIG)
-last_kuma_key = None
-last_kuma_fetch = 0
+last_kuma_url_key = None
+last_kuma_poll_key = None
+last_kuma_config_fetch = 0.0
+last_kuma_config_attempt = 0.0
+last_kuma_heartbeat_fetch = 0.0
+kuma_config_payload = None
+kuma_config_etag = None
+kuma_heartbeat_payload = None
+kuma_heartbeat_etag = None
+kuma_detected_refresh = None
 kuma_cache = None
 kuma_error = None
 
@@ -627,29 +635,92 @@ def read_diagnostics():
     return diagnostics_cache
 
 
-def curl_json(url):
-    result = subprocess.run(
-        [
-            "curl", "-4", "-fsS",
+def _parse_http_headers(raw_headers):
+    """Estrae codice HTTP ed ETag dall'ultimo blocco di header restituito da curl."""
+    blocks = [
+        block.strip()
+        for block in raw_headers.replace("\r\n", "\n").split("\n\n")
+        if block.strip()
+    ]
+    if not blocks:
+        return None, None
+
+    lines = blocks[-1].splitlines()
+    status_code = None
+    etag = None
+
+    if lines and lines[0].upper().startswith("HTTP/"):
+        parts = lines[0].split()
+        if len(parts) >= 2 and parts[1].isdigit():
+            status_code = int(parts[1])
+
+    for line in lines[1:]:
+        if ":" in line:
+            key, value = line.split(":", 1)
+            if key.strip().lower() == "etag":
+                etag = value.strip()
+
+    return status_code, etag
+
+
+def curl_json_conditional(url, etag=None):
+    """Esegue GET JSON con supporto opzionale If-None-Match (ETag).
+
+    Restituisce (payload, new_etag, not_modified).
+    """
+    hdr_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            prefix="wc-kuma-hdr-",
+            suffix=".tmp",
+            dir=str(OUTPUT.parent),
+            delete=False,
+        ) as hdr_file:
+            hdr_path = Path(hdr_file.name)
+
+        command = [
+            "curl", "-4", "-sS",
             "--max-time", "10",
             "-A", UA,
-            url
-        ],
-        capture_output=True,
-        text=True,
-        timeout=12
-    )
+            "-D", str(hdr_path),
+        ]
+        if etag:
+            command.extend(["-H", f"If-None-Match: {etag}"])
+        command.append(url)
 
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or "Richiesta non riuscita")
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=12
+        )
 
-    return json.loads(result.stdout)
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip() or "Richiesta non riuscita")
+
+        raw_headers = hdr_path.read_text(encoding="utf-8", errors="replace")
+        status_code, new_etag = _parse_http_headers(raw_headers)
+
+        if status_code == 304:
+            return None, (new_etag or etag), True
+
+        if status_code is None or not (200 <= status_code < 300):
+            raise RuntimeError(f"HTTP {status_code or 'errore'}")
+
+        return json.loads(result.stdout), new_etag, False
+    finally:
+        if hdr_path is not None:
+            try:
+                hdr_path.unlink()
+            except OSError:
+                pass
 
 
 def reload_settings():
     """Rilegge le impostazioni dinamiche da settings.json quando il file cambia."""
     global settings_mtime, current_config, kuma_settings, weather_settings
-    global CONFIGURED_INTERFACE, STORAGE_MOUNTS, last_diagnostics_fetch
+    global CONFIGURED_INTERFACE, INTERVAL, STORAGE_MOUNTS, last_diagnostics_fetch
 
     try:
         current_mtime = SETTINGS_FILE.stat().st_mtime
@@ -661,6 +732,11 @@ def reload_settings():
         weather_settings = weather_utils.resolve_weather_config(config)
 
         collector_cfg = config.get("collector", {})
+        try:
+            INTERVAL = max(1, int(collector_cfg.get("interval_seconds", 5)))
+        except (TypeError, ValueError):
+            INTERVAL = 5
+
         new_interface = collector_cfg.get("interface", "auto")
         new_mounts = hardware_utils.resolve_storage_mounts(
             collector_cfg.get("storage_mounts"),
@@ -760,8 +836,60 @@ def read_weather():
             }
 
 
+def _build_kuma_services(config_payload, heartbeat_payload):
+    """Combina configurazione monitor e ultimi heartbeat in un elenco uniforme."""
+    heartbeat_list = (heartbeat_payload or {}).get("heartbeatList", {})
+    uptime_list = (heartbeat_payload or {}).get("uptimeList", {})
+
+    status_names = {
+        0: "down",
+        1: "up",
+        2: "pending",
+        3: "maintenance"
+    }
+
+    services = []
+    known_ids = set()
+
+    for group in (config_payload or {}).get("publicGroupList", []):
+        for monitor in group.get("monitorList", []):
+            monitor_id = str(monitor.get("id"))
+            known_ids.add(monitor_id)
+            records = heartbeat_list.get(monitor_id, [])
+
+            latest = records[-1] if records else {}
+            status = latest.get("status")
+            uptime = uptime_list.get(f"{monitor_id}_24")
+
+            services.append({
+                "id": monitor_id,
+                "name": monitor.get("name", "Servizio"),
+                "type": monitor.get("type"),
+                "status": status_names.get(status, "unknown"),
+                "last_check": latest.get("time"),
+                "ping_ms": latest.get("ping"),
+                "uptime_24h": (
+                    round(uptime * 100, 2)
+                    if uptime is not None else None
+                )
+            })
+
+    return services, known_ids
+
+
+def _has_kuma_alert(services):
+    return any(
+        service.get("status") in ("down", "pending")
+        for service in (services or [])
+    )
+
+
 def read_kuma():
-    global last_kuma_fetch, last_kuma_key, kuma_cache, kuma_error
+    global last_kuma_url_key, last_kuma_poll_key
+    global last_kuma_config_fetch, last_kuma_config_attempt, last_kuma_heartbeat_fetch
+    global kuma_config_payload, kuma_config_etag
+    global kuma_heartbeat_payload, kuma_heartbeat_etag
+    global kuma_detected_refresh, kuma_cache, kuma_error
 
     reload_settings()
 
@@ -771,10 +899,27 @@ def read_kuma():
     config_url = kuma_settings["api_config_url"]
     heartbeat_url = kuma_settings["api_heartbeat_url"]
     config_error = kuma_settings["error"]
+    poll_mode = kuma_settings["poll_mode"]
+    poll_interval_seconds = kuma_settings["poll_interval_seconds"]
+    fallback_interval_seconds = kuma_settings["fallback_interval_seconds"]
 
-    current_key = (enabled, configured, config_url, heartbeat_url, config_error)
-    config_changed = current_key != last_kuma_key
-    last_kuma_key = current_key
+    url_key = (enabled, configured, config_url, heartbeat_url, config_error)
+    url_changed = url_key != last_kuma_url_key
+    last_kuma_url_key = url_key
+
+    poll_key = (poll_mode, poll_interval_seconds, fallback_interval_seconds)
+    poll_changed = poll_key != last_kuma_poll_key
+    last_kuma_poll_key = poll_key
+
+    if url_changed:
+        kuma_config_payload = None
+        kuma_config_etag = None
+        kuma_heartbeat_payload = None
+        kuma_heartbeat_etag = None
+        kuma_detected_refresh = None
+        last_kuma_config_fetch = 0.0
+        last_kuma_config_attempt = 0.0
+        last_kuma_heartbeat_fetch = 0.0
 
     # Uptime Kuma disabilitato o non ancora configurato: nessuna chiamata di rete
     if not enabled or not configured:
@@ -784,57 +929,135 @@ def read_kuma():
             "available": False,
             "status_page_url": status_page_url,
             "fetched_at": None,
+            "polling": None,
             "services": []
         }
         kuma_error = config_error
-        last_kuma_fetch = 0
         return
 
     current = time.monotonic()
 
-    if not config_changed and (current - last_kuma_fetch < KUMA_INTERVAL):
+    in_alert_mode = bool(
+        kuma_cache
+        and kuma_cache.get("available")
+        and _has_kuma_alert(kuma_cache.get("services"))
+    )
+
+    polling_info = kuma_utils.compute_polling_intervals(
+        poll_mode=poll_mode,
+        manual_seconds=poll_interval_seconds,
+        detected_refresh_seconds=kuma_detected_refresh,
+        fallback_seconds=fallback_interval_seconds,
+    )
+    effective_interval = (
+        polling_info["alert_seconds"]
+        if in_alert_mode
+        else polling_info["normal_seconds"]
+    )
+
+    # Tolleranza di 0.25s per allineare il polling ai multipli esatti del loop
+    if (
+        not url_changed
+        and last_kuma_heartbeat_fetch > 0.0
+        and (current - last_kuma_heartbeat_fetch < effective_interval - 0.25)
+    ):
+        if poll_changed and isinstance(kuma_cache, dict) and kuma_cache.get("available"):
+            kuma_cache["polling"] = {
+                **polling_info,
+                "active_seconds": effective_interval,
+                "alert_active": in_alert_mode,
+            }
         return
 
-    last_kuma_fetch = current
+    last_kuma_heartbeat_fetch = current
 
     try:
-        config = curl_json(config_url)
-        heartbeat = curl_json(heartbeat_url)
+        need_config = (
+            url_changed
+            or kuma_config_payload is None
+            or (
+                current - last_kuma_config_fetch
+                >= kuma_utils.CONFIG_REFRESH_INTERVAL - 0.25
+            )
+        )
 
-        heartbeat_list = heartbeat.get("heartbeatList", {})
-        uptime_list = heartbeat.get("uptimeList", {})
-
-        services = []
-
-        for group in config.get("publicGroupList", []):
-            for monitor in group.get("monitorList", []):
-                monitor_id = str(monitor.get("id"))
-                records = heartbeat_list.get(monitor_id, [])
-
-                latest = records[-1] if records else {}
-                status = latest.get("status")
-
-                status_names = {
-                    0: "down",
-                    1: "up",
-                    2: "pending",
-                    3: "maintenance"
-                }
-
-                uptime = uptime_list.get(f"{monitor_id}_24")
-
-                services.append({
-                    "id": monitor_id,
-                    "name": monitor.get("name", "Servizio"),
-                    "type": monitor.get("type"),
-                    "status": status_names.get(status, "unknown"),
-                    "last_check": latest.get("time"),
-                    "ping_ms": latest.get("ping"),
-                    "uptime_24h": (
-                        round(uptime * 100, 2)
-                        if uptime is not None else None
+        if need_config:
+            last_kuma_config_attempt = current
+            try:
+                cfg_payload, new_cfg_etag, cfg_not_modified = curl_json_conditional(
+                    config_url,
+                    etag=kuma_config_etag,
+                )
+                kuma_config_etag = new_cfg_etag
+                if not cfg_not_modified and cfg_payload is not None:
+                    kuma_config_payload = cfg_payload
+                    kuma_detected_refresh = kuma_utils.extract_auto_refresh_interval(
+                        cfg_payload
                     )
-                })
+                last_kuma_config_fetch = current
+            except Exception:
+                if kuma_config_payload is None:
+                    raise
+                # Mantiene la configurazione in cache e ritenta tra 60s senza bloccare gli heartbeat
+                last_kuma_config_fetch = (
+                    current - kuma_utils.CONFIG_REFRESH_INTERVAL + 60.0
+                )
+
+        hb_payload, new_hb_etag, hb_not_modified = curl_json_conditional(
+            heartbeat_url,
+            etag=kuma_heartbeat_etag,
+        )
+        kuma_heartbeat_etag = new_hb_etag
+        if not hb_not_modified and hb_payload is not None:
+            kuma_heartbeat_payload = hb_payload
+
+        if kuma_heartbeat_payload is None:
+            raise RuntimeError("Risposta heartbeat Uptime Kuma non disponibile")
+
+        services, known_ids = _build_kuma_services(
+            kuma_config_payload,
+            kuma_heartbeat_payload,
+        )
+
+        # Se negli heartbeat compare un nuovo monitor ID, ricarica subito la configurazione
+        hb_ids = set((kuma_heartbeat_payload.get("heartbeatList") or {}).keys())
+        if (
+            hb_ids - known_ids
+            and not need_config
+            and (current - last_kuma_config_attempt >= 60.0)
+        ):
+            last_kuma_config_attempt = current
+            try:
+                cfg_payload, new_cfg_etag, cfg_not_modified = curl_json_conditional(
+                    config_url,
+                    etag=kuma_config_etag,
+                )
+                kuma_config_etag = new_cfg_etag
+                if not cfg_not_modified and cfg_payload is not None:
+                    kuma_config_payload = cfg_payload
+                    kuma_detected_refresh = kuma_utils.extract_auto_refresh_interval(
+                        cfg_payload
+                    )
+                    services, _ = _build_kuma_services(
+                        kuma_config_payload,
+                        kuma_heartbeat_payload,
+                    )
+                last_kuma_config_fetch = current
+            except Exception:
+                pass
+
+        new_in_alert_mode = _has_kuma_alert(services)
+        polling_info = kuma_utils.compute_polling_intervals(
+            poll_mode=poll_mode,
+            manual_seconds=poll_interval_seconds,
+            detected_refresh_seconds=kuma_detected_refresh,
+            fallback_seconds=fallback_interval_seconds,
+        )
+        new_active_seconds = (
+            polling_info["alert_seconds"]
+            if new_in_alert_mode
+            else polling_info["normal_seconds"]
+        )
 
         kuma_cache = {
             "enabled": True,
@@ -842,6 +1065,11 @@ def read_kuma():
             "available": True,
             "status_page_url": status_page_url,
             "fetched_at": now_iso(),
+            "polling": {
+                **polling_info,
+                "active_seconds": new_active_seconds,
+                "alert_active": new_in_alert_mode,
+            },
             "services": services
         }
 
@@ -849,13 +1077,18 @@ def read_kuma():
 
     except Exception as exc:
         kuma_error = str(exc)
-        if kuma_cache is None or not kuma_cache.get("configured") or config_changed:
+        if kuma_cache is None or not kuma_cache.get("configured") or url_changed:
             kuma_cache = {
                 "enabled": True,
                 "configured": True,
                 "available": False,
                 "status_page_url": status_page_url,
                 "fetched_at": None,
+                "polling": {
+                    **polling_info,
+                    "active_seconds": effective_interval,
+                    "alert_active": False,
+                },
                 "services": []
             }
 
@@ -882,12 +1115,18 @@ def write_snapshot():
 
 def main():
     print("WallClock collector avviato", flush=True)
+    next_tick = time.monotonic()
 
     while True:
         read_kuma()
         read_weather()
         write_snapshot()
-        time.sleep(INTERVAL)
+
+        next_tick += INTERVAL
+        now_mono = time.monotonic()
+        if next_tick < now_mono:
+            next_tick = now_mono + INTERVAL
+        time.sleep(max(0.2, next_tick - now_mono))
 
 
 if __name__ == "__main__":

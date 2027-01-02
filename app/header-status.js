@@ -188,6 +188,7 @@ if (!window.__wallclockScreensaverInit) {
             "#pattern-modal:not([hidden])",
             "#editor-modal:not([hidden])",
             "#wallclock-ring-overlay:not([hidden])",
+            "#wallclock-kuma-overlay:not([hidden])",
         ];
         return selectors.some(sel => Boolean(document.querySelector(sel)));
     }
@@ -270,21 +271,30 @@ if (!window.__wallclockScreensaverInit) {
 
     async function checkScreensaverData(cfg, allowAutoWake = true) {
         try {
-            const response = await fetch("/data.json?t=" + Date.now(), { cache: "no-store" });
-            if (!response.ok) return false;
-            const data = await response.json();
+            // Risveglio automatico solo se esiste almeno un monitor DOWN non ancora riconosciuto
+            let hasDown = Boolean(window.__wallclockHasUnackedKumaDown);
+            try {
+                const alertResp = await fetch("/api/uptime-kuma/alerts", { cache: "no-store" });
+                if (alertResp.ok) {
+                    const alertData = await alertResp.json();
+                    hasDown = Boolean(
+                        Array.isArray(alertData.unacknowledged_down)
+                        && alertData.unacknowledged_down.length > 0
+                    );
+                    window.__wallclockHasUnackedKumaDown = hasDown;
+                }
+            } catch {
+                // Mantiene l'ultimo stato noto
+            }
 
-            // Risveglio automatico se almeno un monitor Uptime Kuma è DOWN
-            const kuma = data.uptime_kuma;
-            const hasDown = Boolean(
-                kuma && kuma.enabled && kuma.available &&
-                Array.isArray(kuma.services) &&
-                kuma.services.some(s => String(s.status || "").toLowerCase() === "down")
-            );
             if (hasDown && allowAutoWake && !ssPreviewMode) {
                 if (ssActive) hideScreensaver();
                 return true;
             }
+
+            const response = await fetch("/data.json?t=" + Date.now(), { cache: "no-store" });
+            if (!response.ok) return hasDown;
+            const data = await response.json();
 
             if (ssWeatherEl) {
                 const weather = data.weather;
@@ -598,4 +608,137 @@ if (!window.__wallclockRingOverlayInit && window.parent === window) {
 
     pollRingingState();
     window.setInterval(pollRingingState, 2000);
+}
+
+// --- Overlay globale ACKNOWLEDGE quando un monitor Uptime Kuma è DOWN ---
+if (!window.__wallclockKumaOverlayInit && window.parent === window) {
+    window.__wallclockKumaOverlayInit = true;
+    window.__wallclockHasUnackedKumaDown = false;
+
+    let kumaOverlay = null;
+    let kumaBadgeEl = null;
+    let kumaTitleEl = null;
+    let kumaListEl = null;
+    let kumaHintEl = null;
+    let kumaAckBtn = null;
+    let kumaAckBusy = false;
+
+    function ensureKumaOverlayDom() {
+        if (kumaOverlay) return;
+        kumaOverlay = document.createElement("div");
+        kumaOverlay.id = "wallclock-kuma-overlay";
+        kumaOverlay.className = "wallclock-kuma-overlay";
+        kumaOverlay.setAttribute("role", "alertdialog");
+        kumaOverlay.setAttribute("aria-modal", "true");
+        kumaOverlay.hidden = true;
+
+        const card = document.createElement("div");
+        card.className = "wallclock-kuma-card";
+
+        kumaBadgeEl = document.createElement("div");
+        kumaBadgeEl.className = "wallclock-kuma-badge";
+        kumaBadgeEl.textContent = "DOWN ALARM";
+
+        kumaTitleEl = document.createElement("div");
+        kumaTitleEl.className = "wallclock-kuma-title";
+
+        kumaListEl = document.createElement("div");
+        kumaListEl.className = "wallclock-kuma-list";
+
+        kumaHintEl = document.createElement("p");
+        kumaHintEl.className = "wallclock-kuma-hint";
+
+        const actions = document.createElement("div");
+        actions.className = "wallclock-kuma-actions";
+
+        kumaAckBtn = document.createElement("button");
+        kumaAckBtn.type = "button";
+        kumaAckBtn.className = "wallclock-kuma-btn";
+        kumaAckBtn.textContent = "ACKNOWLEDGE";
+        kumaAckBtn.addEventListener("click", async () => {
+            if (kumaAckBusy) return;
+            kumaAckBusy = true;
+            kumaAckBtn.disabled = true;
+            try {
+                const response = await fetch("/api/uptime-kuma/acknowledge", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}",
+                });
+                if (response.ok) {
+                    window.__wallclockHasUnackedKumaDown = false;
+                    if (kumaOverlay) kumaOverlay.hidden = true;
+                    if (!window.location.pathname.endsWith("/monitoring.html")) {
+                        window.location.assign("/monitoring.html");
+                    }
+                }
+            } catch {
+                // Mantiene visibile l'overlay per consentire un nuovo tentativo
+            } finally {
+                kumaAckBusy = false;
+                if (kumaAckBtn) kumaAckBtn.disabled = false;
+            }
+        });
+
+        actions.append(kumaAckBtn);
+        card.append(kumaBadgeEl, kumaTitleEl, kumaListEl, kumaHintEl, actions);
+        kumaOverlay.append(card);
+        document.body.append(kumaOverlay);
+    }
+
+    async function pollKumaAlertsState() {
+        try {
+            const response = await fetch("/api/uptime-kuma/alerts", { cache: "no-store" });
+            if (!response.ok) return;
+            const data = await response.json();
+            const unacked = Array.isArray(data.unacknowledged_down) ? data.unacknowledged_down : [];
+            const hasUnacked = unacked.length > 0;
+            window.__wallclockHasUnackedKumaDown = hasUnacked;
+
+            if (hasUnacked) {
+                if (typeof window.__wallclockHideScreensaver === "function") {
+                    window.__wallclockHideScreensaver();
+                }
+                ensureKumaOverlayDom();
+                const i18n = window.WallClockI18n;
+                kumaBadgeEl.textContent = i18n ? i18n.t("kuma_overlay.badge") : "DOWN ALARM";
+                kumaTitleEl.textContent = unacked.length === 1
+                    ? (i18n ? i18n.t("kuma_overlay.title_one") : "Service offline")
+                    : (i18n
+                        ? i18n.t("kuma_overlay.title_other", { count: unacked.length })
+                        : `${unacked.length} services offline`);
+                kumaHintEl.textContent = i18n
+                    ? i18n.t("kuma_overlay.hint")
+                    : "Press Acknowledge to silence the alarm and open Monitoring.";
+                kumaAckBtn.textContent = i18n ? i18n.t("kuma_overlay.acknowledge") : "ACKNOWLEDGE";
+
+                kumaListEl.replaceChildren();
+                const visible = unacked.slice(0, 4);
+                visible.forEach(item => {
+                    const row = document.createElement("div");
+                    row.className = "wallclock-kuma-item";
+                    row.textContent = item.name || item.id;
+                    kumaListEl.append(row);
+                });
+                const extraCount = unacked.length - visible.length;
+                if (extraCount > 0) {
+                    const more = document.createElement("div");
+                    more.className = "wallclock-kuma-more";
+                    more.textContent = i18n
+                        ? i18n.t("kuma_overlay.more_count", { count: extraCount })
+                        : `+ ${extraCount} more`;
+                    kumaListEl.append(more);
+                }
+
+                kumaOverlay.hidden = false;
+            } else if (kumaOverlay && !kumaOverlay.hidden) {
+                kumaOverlay.hidden = true;
+            }
+        } catch {
+            // Ignora errori temporanei di rete
+        }
+    }
+
+    pollKumaAlertsState();
+    window.setInterval(pollKumaAlertsState, 2000);
 }

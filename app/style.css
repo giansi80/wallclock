@@ -709,3 +709,103 @@ header {
   background: #2266aa;
   border-color: #3f84c9;
 }
+
+/* Overlay full-screen allarme Uptime Kuma DOWN (su tutte le pagine) */
+.wallclock-kuma-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 14, 20, 0.92);
+}
+
+.wallclock-kuma-overlay[hidden] {
+  display: none;
+}
+
+.wallclock-kuma-card {
+  width: min(520px, 100%);
+  padding: 22px 22px 20px;
+  text-align: center;
+  background: var(--panel);
+  border: 2px solid var(--red);
+  border-radius: 16px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.65);
+}
+
+.wallclock-kuma-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #fff;
+  background: #c93636;
+  text-transform: uppercase;
+}
+
+.wallclock-kuma-title {
+  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.wallclock-kuma-list {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wallclock-kuma-item {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+  border: 1px solid rgba(255, 119, 119, 0.35);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wallclock-kuma-more {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.wallclock-kuma-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.wallclock-kuma-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.wallclock-kuma-btn {
+  min-width: 240px;
+  min-height: 54px;
+  padding: 12px 28px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  color: #fff;
+  background: #c93636;
+  border: 1px solid #e05252;
+}
+
+.wallclock-kuma-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

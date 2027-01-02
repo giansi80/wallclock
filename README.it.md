@@ -251,7 +251,7 @@ wallclock/
 | `brightness.py` | Servizio locale dedicato al controllo della luminosità del display DSI (porta `8081`) |
 | `i18n.py` / `i18n.js` / `i18n/*.json` | Motore leggero di localizzazione in Python puro + JS vanilla con rilevamento automatico dei dizionari in `app/i18n/` e fallback sull'inglese |
 | `hardware_utils.py` | Rilevamento automatico e risoluzione configurabile di backlight display, interfaccia di rete e mountpoint storage |
-| `kuma_utils.py` | Validazione dell'URL pubblico della Status Page di Uptime Kuma e derivazione automatica degli endpoint API |
+| `kuma_utils.py` | Validazione dell'URL pubblico della Status Page di Uptime Kuma, derivazione automatica degli endpoint API e calcolo del polling adattivo |
 | `weather_utils.py` | Ricerca località e previsioni Meteo locale via Open-Meteo (senza API key) più calcolo astronomico offline Alba–Tramonto |
 | `alarms_api.py` | Gestione sveglie persistenti (`settings.json`), timer e snooze in RAM (`/tmp/wallclock/alarms-state.json`) e API HTTP |
 | `bluetooth_api.py` | API Bluetooth: stato adattatore/speaker, scansione, associazione (`pair`/`trust`/`connect`), disconnessione, rimozione e selezione |
@@ -260,7 +260,7 @@ wallclock/
 | `patterns_api.py` | API per elenco, editor, validazione live, caricamento, eliminazione e riproduzione dei pattern `.txt` |
 | `settings.example.json` | Template di configurazione iniziale pulito (lingua default `en`, copiato in `settings.json` da `install.sh`) |
 | `settings.json` | Configurazione locale persistente dell'applicazione (esclusa da Git) |
-| `header-status.js` | Script comune caricato su tutte le pagine: indicatore riproduzione MIDI, sincronizzazione tema (incluso Automatico Alba–Tramonto), salvaschermo HTML5 a orario fluttuante, overlay globale STOP/SNOOZE per sveglie/timer e nascondimento cursore/scrollbar dopo 30 s di inattività |
+| `header-status.js` | Script comune caricato su tutte le pagine: indicatore riproduzione MIDI, sincronizzazione tema (incluso Automatico Alba–Tramonto), salvaschermo HTML5 a orario fluttuante, overlay globale STOP/SNOOZE per sveglie/timer, overlay globale ACKNOWLEDGE per allarmi Uptime Kuma `DOWN` e nascondimento cursore/scrollbar dopo 30 s di inattività |
 | `*.html`, `*.css`, `*.js`, `templates/*` | Pagine in HTML, CSS e JS vanilla (`dashboard`, `diagnostics`, `monitoring`, `weather`, `alarms`, `midi`, `patterns`, `settings`) senza alcun build step |
 
 ### Cartelle `audio/`, `scripts/` e `systemd/`
@@ -293,7 +293,7 @@ Progettata per il display 800×480 senza scorrimento:
 Panoramica scorrevole dello stato del Raspberry Pi: hardware, sistema operativo, rete, archiviazione, repository APT e servizi `wallclock-*`.
 
 ### Monitoraggio Uptime Kuma (`/monitoring.html` — facoltativo)
-Visualizza i monitor di una **Status Page pubblica** di Uptime Kuma (stato, ping, uptime 24h) con derivazione automatica degli endpoint API; se disabilitato o non configurato, non effettua alcuna chiamata esterna.
+Visualizza i monitor di una **Status Page pubblica** di Uptime Kuma (stato, ping, uptime 24h) con derivazione automatica degli endpoint API. In modalità *Automatica* (predefinita) rileva l'intervallo `autoRefreshInterval` della Status Page (limiti `15–60 s`, con preset manuali opzionali `15 / 30 / 60 s`), separa il caricamento della configurazione (ogni 5 minuti con `ETag`) dagli heartbeat e accelera automaticamente il polling a `max(10, T // 2)` secondi in caso di monitor `PENDING` o `DOWN`. Quando un monitor va `DOWN`, un overlay touch full-screen risveglia il salvaschermo mostrando i servizi offline con il pulsante **ACKNOWLEDGE**, che silenzia subito i richiami ogni 30 s per quei singoli monitor (sincronizzato in RAM in `/tmp/wallclock/kuma-ack.json`, azzerato automaticamente al rientro `UP`) e apre `/monitoring.html`. Se disabilitato o non configurato, non effettua alcuna chiamata esterna.
 
 ### Meteo locale (`/weather.html` — facoltativo)
 Utilizza **Open-Meteo** (gratuito, senza API key né registrazione): condizioni attuali, temperatura percepita, min/max, alba/tramonto, prossime 12 ore e prossimi 5 giorni, più **Tema automatico Alba–Tramonto** offline.
@@ -339,7 +339,7 @@ WallClock supporta nativamente l'interfaccia multilingua (`en` e `it`) e può es
 | `wallclock-display-on.service` / `off.service` | Accensione / spegnimento manuale retroilluminazione (`backlight.sh on|off`) |
 
 ### Priorità e fallback del sottosistema audio
-1. **Allarmi Uptime Kuma (`DOWN` / `PENDING`):** priorità assoluta; interrompono qualsiasi altra riproduzione. Con almeno un monitor `DOWN`, l'allarme si ripete ogni 30 s fino al rientro.
+1. **Allarmi Uptime Kuma (`DOWN` / `PENDING`):** priorità assoluta; interrompono qualsiasi altra riproduzione. Con almeno un monitor `DOWN` non riconosciuto, l'allarme si ripete ogni 30 s fino all'**ACKNOWLEDGE** o al rientro.
 2. **Sveglie e Timer:** interrompono suoneria oraria, MIDI e pattern manuali; si ripetono fino a **STOP** / **SNOOZE** con limite automatico di sicurezza di `5 minuti`.
 3. **Suoneria oraria:** rispetta la fascia di accensione del display; interrompe eventuali MIDI o pattern in corso.
 4. **Riproduzione manuale MIDI / Pattern:** avviabile in assenza di allarmi, sveglie o timer attivi.
@@ -360,7 +360,7 @@ Entrambi i file `app/settings.json` e `audio/config.json` vengono salvati in mod
 | **Tema** | `GET` / `POST` | `/api/theme-settings` | Modalità tema (`dark`, `light`, `auto` Alba–Tramonto) e tema effettivo calcolato |
 | **Meteo** | `GET` / `POST` | `/api/weather/settings`, `/api/weather/search` | Configurazione Meteo locale e ricerca località via Open-Meteo |
 | **Sveglie & Timer** | `GET` / `POST` | `/api/alarms/status`, `/api/alarms/{save,toggle,delete,dismiss,snooze,cancel-snooze,test}`, `/api/timers/{start,pause,resume,cancel}` | Gestione sveglie, timer, snooze, prova suoni e arresto suoneria |
-| **Uptime Kuma** | `GET` / `POST` | `/api/uptime-kuma-settings` | Abilitazione/disabilitazione e URL Status Page pubblica |
+| **Uptime Kuma** | `GET` / `POST` | `/api/uptime-kuma-settings`, `/api/uptime-kuma/alerts`, `/api/uptime-kuma/acknowledge` | Abilitazione/disabilitazione, URL Status Page pubblica, polling adattivo e Acknowledge per singolo monitor `DOWN` |
 | **Audio base** | `GET` / `POST` | `/api/audio/settings` | Abilitazione audio/eventi, modalità uscita (`bluetooth`/`buzzer`), volume e guadagno MIDI |
 | **Bluetooth** | `GET` / `POST` | `/api/bluetooth/{status,scan,pair,select,connect,disconnect,remove}` | Stato adattatore/speaker, scansione, pairing (`NoInputNoOutput`) e selezione |
 | **Suoni** | `GET` / `POST` | `/api/sounds/{settings,test,stop}` | Suoni predefiniti, eccezioni orarie, prova e arresto |

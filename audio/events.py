@@ -16,6 +16,7 @@ sys.path.insert(0, str(APP_DIR))
 
 from manager_client import send_command
 import alarms_api
+import kuma_utils
 
 CONFIG_FILE = BASE_DIR / "config.json"
 DISPLAY_CONFIG_FILE = APP_DIR / "settings.json"
@@ -97,7 +98,10 @@ def get_statuses(data):
     }
 
 
-def check_transitions(current, previous, config):
+def check_transitions(current, previous, config, acked_ids=None):
+    acked = acked_ids or set()
+    triggered_down = False
+
     for service_id, status in current.items():
         old_status = previous.get(service_id)
 
@@ -105,7 +109,11 @@ def check_transitions(current, previous, config):
             continue
 
         if old_status in ("up", "pending") and status == "down":
+            if service_id in acked:
+                logging.info("Monitor %s: DOWN già riconosciuto (Acknowledge).", service_id)
+                continue
             logging.warning("Monitor %s: UP -> DOWN", service_id)
+            triggered_down = True
             if config.get("uptime_kuma_down", False):
                 send_command("play_event", event="down")
 
@@ -117,6 +125,8 @@ def check_transitions(current, previous, config):
             )
             if config.get("uptime_kuma_pending", False):
                 send_command("play_event", event="pending")
+
+    return triggered_down
 
 def alarm_takes_precedence_for_hour(target):
     """Restituisce True se una sveglia o un timer ha precedenza sul segnale orario."""
@@ -358,14 +368,25 @@ def main():
                 current = get_statuses(data)
 
                 if current is not None:
-                    send_command(
-                        "set_alerts",
-                        statuses=[
-                            status for status in current.values()
-                            if status in ("down", "pending")
-                        ],
+                    ack_info = kuma_utils.sync_and_get_kuma_alerts(data)
+                    acked_ids = set(ack_info.get("acknowledged_ids") or [])
+                    has_unacked_down = any(
+                        status == "down" and sid not in acked_ids
+                        for sid, status in current.items()
+                    )
+                    has_pending = any(
+                        status == "pending" for status in current.values()
                     )
 
+                    effective_alerts = []
+                    if has_unacked_down:
+                        effective_alerts.append("down")
+                    if has_pending:
+                        effective_alerts.append("pending")
+
+                    send_command("set_alerts", statuses=effective_alerts)
+
+                    triggered_down = False
                     if not baseline_initialized:
                         previous = current
                         save_state(previous)
@@ -374,14 +395,20 @@ def main():
                             "Stato iniziale Uptime Kuma acquisito senza allarmi."
                         )
                     else:
-                        check_transitions(current, previous, config)
+                        triggered_down = check_transitions(
+                            current,
+                            previous,
+                            config,
+                            acked_ids=acked_ids,
+                        )
                         if current != previous:
                             previous = current
                             save_state(previous)
-                    if "down" in current.values():
+
+                    if has_unacked_down:
                         reminder_now = time.monotonic()
 
-                        if last_down_reminder is None:
+                        if triggered_down or last_down_reminder is None:
                             last_down_reminder = reminder_now
 
                         elif reminder_now - last_down_reminder >= DOWN_REMINDER_INTERVAL:
@@ -404,6 +431,7 @@ def main():
                     # Se Uptime Kuma è disabilitato o non configurato, azzera gli allarmi attivi
                     kuma = data.get("uptime_kuma") or {}
                     if not kuma.get("enabled", True) or not kuma.get("configured", True):
+                        kuma_utils.clear_ack_state()
                         if baseline_initialized or last_down_reminder is not None:
                             send_command("set_alerts", statuses=[])
                             previous = None
